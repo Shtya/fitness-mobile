@@ -1,0 +1,1631 @@
+{
+  "auth": {
+    "brandTagline": "مدربك الشخصي",
+    "eyebrow": "تدرّب بذكاء",
+    "heroTitle": "حقّق أهدافك",
+    "heroTitleLead": "حقّق",
+    "heroTitleAccent": "أهدافك",
+    "heroTitleTail": "بسرعة أكبر.",
+    "heroSubtitle": "تدريب مخصص، تتبع دقيق، ونتائج حقيقية — مصمّمة حولك.",
+    "hero": {
+      "clients": "عملاء",
+      "nutritionPrograms": "برامج غذائية",
+      "exercisePrograms": "برامج تمارين"
+    },
+    "pill": {
+      "personalized": "تدريب مخصص",
+      "tracking": "تتبع التقدم",
+      "coaching": "إرشاد احترافي"
+    },
+    "welcomeBack": "مرحباً بعودتك",
+    "signIn": "تسجيل الدخول",
+    "subtitle": "تابع رحلتك التدريبية",
+    "credentials": "بيانات الدخول",
+    "email": "البريد الإلكتروني",
+    "emailPlaceholder": "you@example.com",
+    "password": "كلمة المرور",
+    "passwordPlaceholder": "••••••••",
+    "forgotPassword": "نسيت كلمة المرور؟",
+    "noAccount": "ليس لديك حساب؟",
+    "signUp": "إنشاء حساب",
+    "noAccountCoach": "الحسابات تُنشأ بواسطة مدربك أو إدارة النادي.",
+    "needAccount": "تحتاج حسابًا؟",
+    "contactCoachCta": "تواصل مع مدربك",
+    "forgotPasswordConfirm": "سنرسل رمزًا لمرة واحدة إلى هذا البريد لإعادة تعيين كلمة المرور.",
+    "forgotCancel": "إلغاء",
+    "forgotSendOtp": "إرسال الرمز",
+    "resetTitle": "إعادة تعيين كلمة المرور",
+    "resetCheckEmail": "إذا وُجد حساب لهذا البريد، تم إرسال رمز إعادة التعيين. راجع بريدك، وتواصل مع مدربك إن احتجت إكمال العملية.",
+    "contactCoachHint": "تواصل مع مدربك أو إدارة النادي للمساعدة في حسابك.",
+    "showPassword": "إظهار كلمة المرور",
+    "hidePassword": "إخفاء كلمة المرور",
+    "signInButton": "دخول",
+    "backToDiscovery": "العودة لإدخال البريد أو الترخيص",
+    "backToDiscoveryHint": "تغيير المؤسسة / الترخيص",
+    "secureNote": "مشفّر ومحمي بالكامل",
+    "discovery": {
+      "title": "اربط مساحتك التدريبية",
+      "subtitle": "أدخل البريد المرتبط بعضويتك، أو مفتاح الترخيص الذي شاركه معك مدربك. المنصة تدعم أي نادي أو مدرب.",
+      "tabEmail": "البريد",
+      "tabLicense": "الترخيص",
+      "emailLabel": "بريد العضوية",
+      "emailPlaceholder": "you@company.com",
+      "licenseLabel": "مفتاح الترخيص",
+      "licensePlaceholder": "SF-XXXXXX-XXXXXX-XXXX",
+      "continue": "متابعة",
+      "skip": "تخطي واستخدام الإعداد الافتراضي",
+      "resolveError": "تعذر التعرف على المؤسسة. تحقق من البيانات وحاول مجددًا.",
+      "emailNotFound": "هذا البريد غير مسجّل في أي مؤسسة. تأكد من البريد أو تواصل مع مدربك.",
+      "invalidEmail": "صيغة البريد الإلكتروني غير صحيحة.",
+      "invalidLicenseFormat": "صيغة مفتاح الترخيص غير صحيحة. مثال: SF-XXXXXX-XXXXXX-XXXX",
+      "invalidLicense": "مفتاح الترخيص غير صالح أو منتهي.",
+      "hintEmail": "استخدم البريد الذي سجّلك به مدربك أو ناديك.",
+      "hintLicense": "مفتاح يمنحه المدرب أو النادي لأعضائه."
+    },
+    "trust": {
+      "encrypted": "مشفّر",
+      "members": "١٢ألف عضو",
+      "trusted": "موثوق"
+    },
+    "offline": "لا يوجد اتصال بالإنترنت",
+    "headline": "تدرّب",
+    "ticker1": "تدرّب بذكاء",
+    "ticker2": "تابع تقدمك",
+    "ticker3": "ابنِ قوتك",
+    "ticker4": "كن منتظماً",
+    "ticker5": "اضغط أكثر",
+    "errors": {
+      "invalidEmail": "البريد الإلكتروني غير صحيح",
+      "passwordRequired": "كلمة المرور مطلوبة",
+      "invalidCredentials": "البريد أو كلمة المرور غير صحيحة",
+      "accountPending": "حسابك قيد المراجعة",
+      "accountSuspended": "حسابك موقوف مؤقتاً",
+      "serverError": "خطأ في الخادم، حاول مجدداً",
+      "loginFailed": "فشل تسجيل الدخول",
+      "wrongOrganization": "هذا الحساب يتبع منظمة أخرى",
+      "noInternet": "لا يوجد اتصال بالإنترنت"
+    }
+  },
+  "MyNutrition": {
+    "screenTitle": "تغذيتي",
+    "dailyTarget": "الهدف اليومي",
+    "todayCalories": "سعرات اليوم",
+    "mealsToday": "وجبات اليوم",
+    "kcal": "سعرة",
+    "done": "منجز",
+    "mealsCompleted": "وجبات مكتملة",
+    "meal": "وجبة",
+    "items": "عناصر",
+    "markAll": "تأكيد الكل",
+    "allMarked": "تم الكل",
+    "taken": "تم تناوله",
+    "markTaken": "تأكيد",
+    "supplements": "المكملات",
+    "or": "أو",
+    "noMeals": "لا توجد وجبات",
+    "pickAnotherDay": "اختر يوماً آخر لعرض وجباته",
+    "notFoundTitle": "لم يتم العثور على خطة",
+    "notFoundDesc": "لم يتم تعيين خطة تغذية بعد. تواصل مع مدربك.",
+    "refresh": "تحديث",
+    "notesTitle": "ملاحظات المدرب",
+    "historyTitle": "السجل",
+    "noHistory": "لا يوجد سجل بعد",
+    "pendingChanges": "تغييرات في انتظار المزامنة",
+    "pendingChangesCount": "{{count}} تغييرات دون اتصال — ستُزامن تلقائيًا",
+    "syncNow": "مزامنة الآن",
+    "syncingProgress": "جاري مزامنة تقدمك…",
+    "offlineSaved": "تم الحفظ دون اتصال",
+    "days": {
+      "saturday": "السبت",
+      "sunday": "الأحد",
+      "monday": "الاثنين",
+      "tuesday": "الثلاثاء",
+      "wednesday": "الأربعاء",
+      "thursday": "الخميس",
+      "friday": "الجمعة"
+    }
+  },
+  "MyWorkouts": {
+    "title": "تماريني",
+    "subtitle": "تابع خطتك اليومية وسجّل تقدمك بسهولة",
+    "noExercises": "لا توجد تمارين",
+    "pickAnotherDay": "جرّب يوماً آخر",
+    "noPlan": "لا توجد خطة نشطة",
+    "noPlanHint": "تأكد من تسجيل الدخول ووجود خطة تمارين نشطة، ثم اسحب للتحديث",
+    "sections": {
+      "warmup": "إحماء",
+      "workout": "تمرين",
+      "cardio": "كارديو"
+    },
+    "table": {
+      "title": "المجموعات",
+      "set": "رقم",
+      "weight": "الوزن",
+      "reps": "العدات",
+      "done": "تم",
+      "kg": "كجم",
+      "repUnit": "عدة",
+      "repUnitPlural": "عدات",
+      "addSet": "إضافة مجموعة"
+    },
+    "notes": {
+      "modalTitle": "الملاحظات",
+      "empty": "لا توجد ملاحظات"
+    },
+    "sync": {
+      "offline": "أنت غير متصل بالإنترنت، سيتم حفظ التغييرات محليًا لحين عودة الاتصال.",
+      "pendingDraft": "يوجد تغييرات محفوظة محليًا بانتظار المزامنة.",
+      "synced": "تمت المزامنة بنجاح",
+      "someFailed": "فشل مزامنة بعض العناصر"
+    },
+    "media": {
+      "image": "صورة",
+      "video": "فيديو",
+      "video2": "فيديو 2",
+      "youtube": "يوتيوب"
+    },
+    "video": {
+      "failedToLoad": "فشل تحميل الفيديو",
+      "unknownError": "خطأ غير معروف",
+      "error": "خطأ في الفيديو"
+    },
+    "timer": {
+      "channelName": "مؤقت الراحة",
+      "seconds": "ثانية",
+      "stopAt": "توقف عند",
+      "doneTitle": "💪 انتهى وقت الراحة!",
+      "doneBody": "حان وقت التمرين مجدداً."
+    },
+    "actions": {
+      "start": "ابدأ",
+      "pause": "إيقاف",
+      "resume": "استمرار",
+      "freeze": "تجميد",
+      "reset": "إعادة"
+    },
+    "states": {
+      "running": "جارٍ العد",
+      "paused": "متوقف",
+      "frozen": "مجمّد",
+      "warning": "تحضّر!"
+    },
+    "restTimer": {
+      "actions": {
+        "start": "ابدأ",
+        "pause": "إيقاف",
+        "resume": "استمرار",
+        "freeze": "تجميد",
+        "reset": "إعادة"
+      },
+      "states": {
+        "warning": "تحضّر!",
+        "running": "جارٍ العد",
+        "paused": "متوقف",
+        "frozen": "مجمّد",
+        "idle": "جاهز"
+      },
+      "seconds": "ثانية",
+      "sec": "ث",
+      "frozenAt": "توقف عند",
+      "doneTitle": "💪 انتهى وقت الراحة!",
+      "doneBody": "حان وقت التمرين مجدداً."
+    },
+    "days": {
+      "saturday": "السبت",
+      "sunday": "الأحد",
+      "monday": "الاثنين",
+      "tuesday": "الثلاثاء",
+      "wednesday": "الأربعاء",
+      "thursday": "الخميس",
+      "friday": "الجمعة"
+    }
+  },
+  "cardioTimer": {
+    "note": "ملاحظة",
+    "actions": {
+      "start": "بدء",
+      "pause": "إيقاف مؤقت",
+      "resume": "استمرار"
+    }
+  },
+  "audioHub": {
+    "title": "الصوتيات",
+    "live": "مباشر",
+    "paused": "متوقف",
+    "ready": "جاهز",
+    "stationFallback": "اختر محطة",
+    "tabs": {
+      "stations": "المحطات",
+      "podcasts": "البودكاست"
+    },
+    "stations": {
+      "title": "محطات القرآن الكريم",
+      "count": "محطة",
+      "ready": "جاهز"
+    },
+    "nowPlaying": {
+      "label": "الآن يعزف",
+      "live": "مباشر"
+    },
+    "actions": {
+      "play": "تشغيل",
+      "pause": "إيقاف مؤقت",
+      "mute": "كتم الصوت",
+      "unmute": "إلغاء الكتم",
+      "retry": "إعادة المحاولة",
+      "openInYoutube": "افتح في يوتيوب",
+      "minimize": "تصغير",
+      "expand": "توسيع",
+      "close": "إغلاق"
+    },
+    "podcasts": {
+      "playlist": "قائمة التشغيل",
+      "openInYoutube": "افتح في يوتيوب",
+      "tapToLoad": "اضغط للتشغيل"
+    },
+    "minimizedBar": {
+      "playing": "قيد التشغيل",
+      "stopped": "متوقف"
+    },
+    "volume": "مستوى الصوت"
+  },
+  "nav": {
+    "sections": {
+      "myWorkspace": "مساحتي",
+      "workspace": "أدوات العمل"
+    },
+    "items": {
+      "myWorkouts": "تماريني",
+      "myNutrition": "تغذيتي",
+      "overview": "نظرة عامة",
+      "recipes": "الوصفات",
+      "myReminders": "التذكيرات",
+      "messages": "الرسائل",
+      "calorieCalculator": "مساحة العمل",
+      "calculator": "الحاسبة",
+      "profile": "الملف الشخصي",
+      "wallet": "محفظتي",
+      "notifications": "الإشعارات"
+    },
+    "roles": {
+      "client": "عميل",
+      "admin": "مدير",
+      "coach": "مدرب",
+      "super_admin": "مدير عام"
+    },
+    "workouts": "التمارين",
+    "chat": "الدردشة",
+    "workspace": "العمل",
+    "nutrition": "التغذية",
+    "myStats": "إحصائياتي",
+    "sidebar": "القائمة الجانبية",
+    "reminders": "التذكيرات",
+    "profile": "الملف الشخصي",
+    "calculator": "الحاسبة",
+    "language": "اللغة",
+    "logout": "تسجيل الخروج",
+    "recipes": "الوصفات",
+    "wallet": "محفظتي",
+    "chatSettings": "الاعدادات",
+    "notifSettings": "إعدادات الإشعارات",
+    "notifications": "صندوق الوارد",
+    "weeklyReport": "التقرير الأسبوعي",
+    "progress": "التقدم",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة"
+  },
+  "sidebar": {
+    "logoutTitle": "تسجيل الخروج",
+    "logoutMessage": "هل أنت متأكد أنك تريد تسجيل الخروج؟",
+    "cancel": "إلغاء",
+    "logout": "تسجيل الخروج"
+  },
+  "tabs": {
+    "workouts": "تمرين",
+    "chat": "رسائل",
+    "tools": "أدوات",
+    "menu": "قائمة"
+  },
+  "common": {
+    "loading": "جارٍ التحميل...",
+    "error": "حدث خطأ",
+    "retry": "إعادة المحاولة",
+    "save": "حفظ",
+    "close": "إغلاق",
+    "back": "رجوع",
+    "confirm": "تأكيد"
+  },
+  "creditCard": {
+    "labels": {
+      "income": "الدخل",
+      "expenses": "المصاريف",
+      "commitments": "الالتزامات",
+      "remaining": "المتبقي"
+    }
+  },
+  "restTimer": {
+    "title": "توقف للراحة",
+    "warning": "انتهت الراحة!",
+    "adjust": "اضغط مطولاً للتعديل",
+    "states": {
+      "running": "جارٍ العد",
+      "paused": "متوقف"
+    },
+    "actions": {
+      "start": "ابدأ",
+      "pause": "إيقاف",
+      "resume": "استمر",
+      "stop": "إنهاء"
+    }
+  },
+  "Recipes": {
+    "title": "الوصفات",
+    "desc": "استكشف وصفاتك الصحية",
+    "tabAll": "الكل",
+    "featured": "مميزة",
+    "statTotal": "إجمالي الوصفات",
+    "statTotalSub": "وصفة متاحة",
+    "statAvgCal": "متوسط السعرات",
+    "statAvgPro": "متوسط البروتين",
+    "searchPlaceholder": "ابحث عن وصفة...",
+    "filters": "تصفية",
+    "filterTitle": "خيارات التصفية",
+    "filterMealType": "نوع الوجبة",
+    "satietyLabel": "مستوى الشبع",
+    "maxCalories": "أقصى سعرات",
+    "sortLabel": "الترتيب",
+    "sortNewest": "الأحدث",
+    "sortCalories": "السعرات",
+    "sortProtein": "البروتين",
+    "sortCarbs": "الكربوهيدرات",
+    "sortFat": "الدهون",
+    "sortTitle": "الاسم",
+    "reset": "إعادة تعيين",
+    "viewFull": "عرض الوصفة",
+    "emptyTitle": "لا توجد وصفات",
+    "emptySubtitle": "جرّب تعديل خيارات التصفية",
+    "nutrition": "القيم الغذائية",
+    "calories": "سعرات حرارية",
+    "protein": "بروتين",
+    "carbs": "كربوهيدرات",
+    "fat": "دهون",
+    "ingredients": "المكونات",
+    "creamIngredients": "مكونات الكريمة",
+    "sauceIngredients": "مكونات الصوص",
+    "directions": "طريقة التحضير",
+    "watchVideo": "مشاهدة الفيديو التعليمي",
+    "favorite": "إضافة للمفضلة",
+    "unfavorite": "إزالة من المفضلة",
+    "kcal": "سعرة",
+    "noFavorites": "لا توجد وصفات مفضلة بعد",
+    "mealType": {
+      "savory_breakfast": "فطور مالح",
+      "breakfast": "فطور",
+      "lunch": "غداء",
+      "dinner": "عشاء",
+      "snack": "سناك",
+      "sweet": "حلو",
+      "salad": "سلطة",
+      "soup": "شوربة",
+      "drink": "مشروب",
+      "dessert": "تحلية"
+    },
+    "satiety": {
+      "low": "شبع منخفض",
+      "medium": "شبع متوسط",
+      "high": "شبع عالٍ"
+    }
+  },
+  "chat": {
+    "appbar": {
+      "title": "المحادثات",
+      "unread": "{{count}} رسالة غير مقروءة"
+    },
+    "group": "مجموعة",
+    "direct": "محادثة مباشرة",
+    "tabs": {
+      "all": "الكل",
+      "unread": "غير مقروء",
+      "groups": "المجموعات"
+    },
+    "date": {
+      "today": "اليوم",
+      "yesterday": "أمس"
+    },
+    "header": {
+      "typing": "يكتب...",
+      "online": "متصل الآن"
+    },
+    "composer": {
+      "placeholder": "اكتب رسالة...",
+      "disabled": "اختر محادثة"
+    },
+    "list": {
+      "empty": "لا توجد محادثات"
+    },
+    "empty": {
+      "pick": "اختر محادثة",
+      "hint": "اختر محادثة من القائمة لبدء المراسلة"
+    },
+    "search": {
+      "results": "نتائج البحث"
+    },
+    "preview": {
+      "photo": "صورة",
+      "video": "فيديو",
+      "file": "ملف",
+      "voice": "رسالة صوتية"
+    },
+    "attach": {
+      "title": "إرسال مرفق",
+      "photoLibrary": "مكتبة الصور",
+      "camera": "الكاميرا",
+      "document": "مستند"
+    },
+    "message": {
+      "failed": "فشل الإرسال — اضغط لإعادة المحاولة"
+    },
+    "alerts": {
+      "permissionTitle": "إذن مطلوب",
+      "micPermission": "يلزم السماح بالوصول إلى الميكروفون.",
+      "photosPermission": "يلزم السماح بالوصول إلى مكتبة الصور.",
+      "cameraPermission": "يلزم السماح بالوصول إلى الكاميرا.",
+      "errorTitle": "خطأ",
+      "sendFailed": "فشل إرسال الرسالة",
+      "voiceFailed": "فشل إرسال الرسالة الصوتية",
+      "retryTitle": "إعادة المحاولة",
+      "retryAttachment": "يرجى اختيار المرفق من جديد وإرساله مرة أخرى."
+    }
+  },
+  "notifSettings": {
+    "title": "إعدادات الإشعارات",
+    "subtitle": "تفضيلات الرسائل والتذكيرات",
+    "unifiedTitle": "إعدادات الإشعارات",
+    "unifiedSubtitle": "الرسائل والأصوات والتذكيرات",
+    "tabs": {
+      "chat": "الرسائل",
+      "reminders": "التذكيرات"
+    },
+    "infoNote": "تعتمد بعض الإشعارات على إعدادات النظام. إذا لم تصلك إشعارات، تحقق من إعدادات التطبيق في الجهاز.",
+    "permission": {
+      "granted": "الإشعارات مفعّلة",
+      "denied": "الإشعارات موقوفة",
+      "deniedHint": "فعّل الإشعارات من إعدادات الجهاز لتلقي الرسائل",
+      "needsOs": "مفعّلة في التطبيق — تحتاج إذن الجهاز",
+      "needsOsHint": "اضغط فتح الإعدادات وفعّل الإشعارات لهذا التطبيق، ثم ارجع هنا",
+      "openSettings": "فتح الإعدادات"
+    },
+    "sections": {
+      "master": "التحكم الرئيسي",
+      "appearance": "عرض الرسائل",
+      "alerts": "التنبيهات",
+      "badge": "شارة التطبيق",
+      "muted": "المحادثات المكتومة",
+      "system": "إعدادات النظام"
+    },
+    "rows": {
+      "enable": {
+        "title": "تفعيل الإشعارات",
+        "subtitle": "استقبال إشعارات الرسائل الجديدة"
+      },
+      "showPreview": {
+        "title": "معاينة الرسالة",
+        "subtitle": "إظهار محتوى الرسالة في الإشعار"
+      },
+      "groupByConvo": {
+        "title": "تجميع حسب المحادثة",
+        "subtitle": "تجميع الإشعارات لكل محادثة معاً"
+      },
+      "sound": {
+        "title": "صوت الإشعار",
+        "subtitle": "تشغيل صوت عند استقبال رسالة"
+      },
+      "vibration": {
+        "title": "الاهتزاز",
+        "subtitle": "اهتزاز الجهاز عند استقبال رسالة"
+      },
+      "backgroundOnly": {
+        "title": "عند الخروج فقط",
+        "subtitle": "إشعارات فقط عندما التطبيق في الخلفية"
+      },
+      "badge": {
+        "title": "شارة الأيقونة",
+        "subtitle": "إظهار عدد الرسائل غير المقروءة على الأيقونة"
+      },
+      "systemSettings": {
+        "title": "إعدادات النظام",
+        "subtitle": "فتح إعدادات الإشعارات في الجهاز"
+      }
+    },
+    "muted": {
+      "none": "لا توجد محادثات مكتومة",
+      "tapToUnmute": "اضغط لإلغاء الكتم",
+      "unmute": "إلغاء الكتم"
+    },
+    "reminder": {
+      "location": "الموقع والمنطقة الزمنية",
+      "timezone": "المنطقة الزمنية",
+      "city": "المدينة",
+      "country": "الدولة",
+      "defaults": "إعدادات التذكير الافتراضية",
+      "snooze": "التأجيل الافتراضي",
+      "sound": "الصوت الافتراضي",
+      "quiet": "ساعات الهدوء",
+      "quietStart": "بداية الهدوء",
+      "quietEnd": "نهاية الهدوء",
+      "save": "حفظ إعدادات التذكيرات",
+      "sounds": {
+        "chime": "رنين",
+        "soft": "جرس خفيف",
+        "drop": "قطرة ماء"
+      }
+    }
+  },
+  "types": {
+    "all": "الكل",
+    "habit": "عادة",
+    "task": "مهمة",
+    "meeting": "اجتماع",
+    "reminder": "تذكير",
+    "billing": "فاتورة",
+    "custom": "مخصص"
+  },
+  "money": {
+    "header": {
+      "title": "المحفظة",
+      "subtitle": "المحفظة المالية"
+    },
+    "card": {
+      "label": "الرصيد الإجمالي",
+      "currentBalance": "الرصيد الحالي (حتى اليوم)",
+      "spendRate": "معدل الإنفاق",
+      "secured": "محمي وآمن"
+    },
+    "creditCard": {
+      "income": "الدخل",
+      "expenses": "المصروفات",
+      "commitments": "الالتزامات",
+      "remaining": "المتبقي"
+    },
+    "tabs": {
+      "income": "الدخل",
+      "expenses": "المصروفات",
+      "commitments": "الالتزامات",
+      "zakat": "الزكاة",
+      "expected": "المتوقع"
+    },
+    "income": {
+      "total": "إجمالي الدخل"
+    },
+    "expenses": {
+      "total": "إجمالي المصروفات"
+    },
+    "commitments": {
+      "title": "الالتزامات الشهرية",
+      "paid": "المدفوع",
+      "markAsPaid": "تحديد كمدفوع",
+      "markedPaid": "تم الدفع",
+      "filters": {
+        "all": "الكل",
+        "fixed": "ثابت",
+        "subscription": "اشتراك",
+        "jamia": "جمعية"
+      }
+    },
+    "expected": {
+      "totalLabel": "إجمالي المتوقع",
+      "emptyTitle": "لا توجد مبالغ متوقعة",
+      "emptySubtitle": "أضف مبالغ تتوقع استلامها لاحقاً"
+    },
+    "zakat": {
+      "title": "الزكاة والصدقات",
+      "subtitle": "احسب زكاتك بدقة",
+      "totalDue": "إجمالي الزكاة المستحقة",
+      "calculationBase": "أساس الحساب",
+      "calculateBasedOn": "احسب على أساس",
+      "baseNet": "صافي الدخل",
+      "baseTotal": "إجمالي الدخل",
+      "baseCustom": "مبلغ مخصص",
+      "customBasePlaceholder": "أدخل المبلغ الأساسي",
+      "percentage": "نسبة الزكاة",
+      "due": "المستحق",
+      "paid": "المدفوع",
+      "remaining": "المتبقي",
+      "reachedNisab": "بلغ النصاب ✓",
+      "notReachedNisab": "لم يبلغ النصاب",
+      "logTitle": "سجل الزكاة والصدقات"
+    },
+    "notifications": {
+      "title": "الإشعارات المالية",
+      "empty": "لا توجد إشعارات",
+      "new": "جديد"
+    },
+    "form": {
+      "addTitle": "إضافة معاملة",
+      "editTitle": "تعديل المعاملة",
+      "futureDateWarning": "تاريخ مستقبلي — لن يُحسب في الرصيد الحالي",
+      "recurringQuestion": "متكرر شهرياً؟",
+      "types": {
+        "income": "دخل",
+        "expense": "مصروف",
+        "commitment": "التزام",
+        "zakat": "زكاة / صدقة"
+      },
+      "placeholders": {
+        "source": "مصدر الدخل",
+        "description": "وصف المعاملة",
+        "zakatDescription": "وصف الزكاة أو الصدقة",
+        "amount": "المبلغ"
+      }
+    },
+    "table": {
+      "date": "التاريخ"
+    },
+    "common": {
+      "currency": "ج.م",
+      "cancel": "إلغاء",
+      "save": "حفظ",
+      "delete": "حذف",
+      "deleteConfirm": "هل أنت متأكد من الحذف؟"
+    },
+    "states": {
+      "noIncome": "لا يوجد دخل مسجل",
+      "noExpenses": "لا توجد مصروفات مسجلة",
+      "noCommitments": "لا توجد التزامات مسجلة",
+      "noZakat": "لا يوجد سجل للزكاة بعد",
+      "addFirst": "اضغط + لإضافة أول معاملة"
+    },
+    "future": "مستقبلي",
+    "pendingChanges": "{{count}} تغييرات بانتظار المزامنة"
+  },
+  "profile": {
+    "user": "المستخدم",
+    "header": {
+      "title": "الملف الشخصي"
+    },
+    "tabs": {
+      "overview": "نظرة عامة",
+      "body": "القياسات",
+      "photos": "الصور"
+    },
+    "stats": {
+      "membership": "العضوية",
+      "coach": "المدرب",
+      "workoutPlan": "خطة التمرين",
+      "mealPlan": "خطة التغذية",
+      "basic": "أساسية",
+      "noCoach": "لا يوجد",
+      "none": "لا يوجد"
+    },
+    "nutrition": {
+      "title": "الأهداف الغذائية",
+      "subtitle": "مستهدفاتك اليومية",
+      "calories": "السعرات",
+      "protein": "البروتين",
+      "carbs": "الكارب",
+      "fats": "الدهون",
+      "fiber": "الألياف"
+    },
+    "info": {
+      "title": "المعلومات الشخصية",
+      "subtitle": "بياناتك الشخصية",
+      "name": "الاسم",
+      "email": "البريد الإلكتروني",
+      "phone": "رقم الهاتف",
+      "gender": "الجنس",
+      "birthDate": "تاريخ الميلاد",
+      "membership": "العضوية",
+      "activityLevel": "مستوى النشاط",
+      "points": "النقاط",
+      "defaultRest": "وقت الراحة الافتراضي",
+      "notes": "ملاحظات"
+    },
+    "gender": {
+      "male": "ذكر",
+      "female": "أنثى"
+    },
+    "activity": {
+      "sedentary": "خامل",
+      "light": "خفيف",
+      "moderate": "متوسط",
+      "active": "نشيط",
+      "veryActive": "نشيط جداً"
+    },
+    "subscription": {
+      "title": "الاشتراك",
+      "subtitle": "تفاصيل اشتراكك",
+      "start": "تاريخ البداية",
+      "end": "تاريخ الانتهاء",
+      "daysLeft": "متبقي {{count}} يوم",
+      "expired": "منتهي الصلاحية",
+      "noEnd": "غير محدد"
+    },
+    "weight": {
+      "title": "منحنى الوزن",
+      "subtitle": "تتبع تقدمك",
+      "noData": "لا توجد بيانات بعد",
+      "noDataHint": "أضف قياساتك لتتبع وزنك",
+      "start": "البداية",
+      "current": "الحالي",
+      "change": "التغيير"
+    },
+    "measurements": {
+      "addTitle": "إضافة قياس",
+      "addSubtitle": "سجل قياساتك الجسمانية",
+      "historyTitle": "سجل القياسات",
+      "historySubtitle": "آخر 120 يوم",
+      "date": "التاريخ",
+      "weightKg": "الوزن (كجم)",
+      "waistCm": "الخصر (سم)",
+      "chestCm": "الصدر (سم)",
+      "empty": "لا توجد قياسات",
+      "emptyHint": "أضف أول قياس لك الآن"
+    },
+    "table": {
+      "date": "التاريخ",
+      "weight": "الوزن",
+      "waist": "الخصر",
+      "chest": "الصدر",
+      "actions": "إجراءات"
+    },
+    "photos": {
+      "uploadTitle": "رفع صور التقدم",
+      "uploadSubtitle": "وثّق تحولك الجسماني",
+      "uploadCta": "اختر صوراً للرفع",
+      "uploadHint": "صور أمامية وخلفية وجانبية",
+      "timelineTitle": "معرض التقدم",
+      "timelineSubtitle": "صورك عبر الزمن",
+      "empty": "لا توجد صور بعد",
+      "uploading": "جاري الرفع…",
+      "uploadSuccess": "تم رفع صور التقدم",
+      "uploadFailed": "تعذر رفع الصور",
+      "permissionDenied": "مطلوب إذن الوصول إلى مكتبة الصور"
+    },
+    "legal": {
+      "title": "الخصوصية والقانون",
+      "subtitle": "السياسات وحقوق حسابك",
+      "privacy": "سياسة الخصوصية",
+      "terms": "شروط الاستخدام",
+      "deleteAccount": "حذف حسابي",
+      "deleteConfirmTitle": "حذف الحساب نهائيًا؟",
+      "deleteConfirmBody": "سيحذف هذا حساب So7baFit وبيانات التطبيق المرتبطة به بشكل دائم. لا يمكن التراجع.",
+      "deleteConfirmAction": "حذف نهائي",
+      "deleteCancel": "إلغاء",
+      "deleteFailed": "تعذر حذف الحساب. حاول مجددًا أو راسل info@so7bafit.com.",
+      "deleting": "جاري الحذف…"
+    },
+    "sides": {
+      "front": "أمامي",
+      "back": "خلفي",
+      "left": "يساري",
+      "right": "يميني"
+    },
+    "edit": {
+      "title": "تعديل الملف الشخصي",
+      "name": "الاسم",
+      "phone": "رقم الهاتف",
+      "birthDate": "تاريخ الميلاد (YYYY-MM-DD)",
+      "notes": "ملاحظات...",
+      "calories": "السعرات الحرارية",
+      "protein": "البروتين (جم)",
+      "carbs": "الكربوهيدرات (جم)",
+      "fats": "الدهون (جم)",
+      "fiber": "الألياف (جم)",
+      "defaultRest": "وقت الراحة الافتراضي (ثانية)",
+      "nutritionTargets": "الأهداف الغذائية",
+      "sections": {
+        "personal": "البيانات الشخصية",
+        "activity": "مستوى النشاط",
+        "nutrition": "الأهداف الغذائية",
+        "training": "إعدادات التدريب"
+      }
+    },
+    "actions": {
+      "edit": "تعديل",
+      "save": "حفظ",
+      "cancel": "إلغاء",
+      "confirm": "تأكيد",
+      "delete": "حذف"
+    },
+    "confirm": {
+      "deleteTitle": "تأكيد الحذف",
+      "deletePhotoMessage": "هل تريد حذف هذه الصور؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deleteMeasurementMessage": "هل تريد حذف هذا القياس؟ لا يمكن التراجع عن هذا الإجراء."
+    },
+    "sync": {
+      "syncing": "جاري مزامنة {{count}} عنصر...",
+      "pendingOffline": "{{count}} عنصر في انتظار الاتصال",
+      "offlineNotice": "أنت غير متصل. سيتم الحفظ محلياً والمزامنة عند الاتصال.",
+      "pending": "في انتظار المزامنة"
+    },
+    "units": {
+      "kg": "كجم",
+      "cm": "سم",
+      "kcal": "سع",
+      "g": "جم"
+    }
+  },
+  "Calculator": {
+    "title": "حاسبة السعرات",
+    "subtitle": "احسب BMR · TDEE · الماكروز",
+    "reset": "إعادة",
+    "bmr": "BMR",
+    "tdee": "TDEE",
+    "target": "الهدف",
+    "tabProfile": "الملف الشخصي",
+    "tabMeal": "بناء الوجبة",
+    "bodyData": "بيانات الجسم",
+    "bodyDataSub": "أدخل بياناتك لحساب السعرات والماكروز",
+    "sex": "الجنس",
+    "male": "ذكر",
+    "female": "أنثى",
+    "age": "العمر (سنة)",
+    "height": "الطول (سم)",
+    "weight": "الوزن (كجم)",
+    "bodyFat": "الدهون %",
+    "activity": "مستوى النشاط",
+    "goal": "الهدف",
+    "calculate": "احسب الآن",
+    "dailyTarget": "الهدف اليومي",
+    "day": "يوم",
+    "macros": "الماكروز",
+    "macrosSub": "التوزيع المثالي لمجموعات الغذاء",
+    "protein": "بروتين",
+    "carbs": "كارب",
+    "fat": "دهون",
+    "proteinShort": "بروتين",
+    "carbsShort": "كارب",
+    "fatShort": "دهون",
+    "details": "التفاصيل",
+    "bodyFatLabel": "الدهون %",
+    "leanMass": "الكتلة الخالية",
+    "tip": "نصيحة: أدخل نسبة الدهون للحصول على ماكروز أدق بناءً على الكتلة العضلية الفعلية.",
+    "addFood": "أضف طعاماً",
+    "addFoodSub": "ابحث واضف الأطعمة لوجبتك",
+    "searchFood": "ابحث عن طعام",
+    "searchFoodPlaceholder": "ابحث عن طعام...",
+    "foodNamePlaceholder": "اسم الطعام...",
+    "typeToSearch": "اكتب للبحث...",
+    "noResults": "لا توجد نتائج",
+    "qty": "الكمية",
+    "add": "أضف",
+    "searchFoodHint": "ابحث عن طعام وأضفه للوجبة",
+    "meal": "الوجبة",
+    "clearAll": "مسح الكل",
+    "noFoods": "لم تضف أي طعام بعد",
+    "noFoodsSub": "ابحث عن طعام وأضفه",
+    "totals": "الإجمالي"
+  },
+  "stats": {
+    "title": "الإحصائيات",
+    "subtitle": "تقدمك الكامل في مكان واحد",
+    "overview": "نظرة عامة",
+    "refresh": "تحديث",
+    "liveLabel": "مباشر",
+    "progressRings": "حلقات التقدم",
+    "progressRingsSub": "الالتزام والتغذية والأسبوعي",
+    "hero": {
+      "weeklyWorkouts": "تمارين الأسبوع",
+      "weeklyMeals": "وجبات الأسبوع",
+      "personalRecords": "أرقام شخصية",
+      "weeklyReport": "التقرير الأسبوعي",
+      "compliance": "الالتزام",
+      "coachLabel": "المدرب",
+      "points": "نقطة"
+    },
+    "kpi": {
+      "totalSessions": "جلسة",
+      "personalRecords": "أرقام شخصية",
+      "totalVolume": "الحجم الكلي",
+      "totalMeals": "الوجبات",
+      "perfectDays": "أيام مثالية",
+      "compliance": "الالتزام",
+      "weeklyWorkouts": "تمارين الأسبوع",
+      "points": "النقاط",
+      "periodSub": "هذه الفترة",
+      "allTime": "الكل",
+      "nutritionSub": "تغذية",
+      "thisWeek": "هذا الأسبوع",
+      "totalPoints": "مجموع النقاط"
+    },
+    "streak": {
+      "thisWeek": "هذا الأسبوع",
+      "sessions": "جلسة",
+      "allTime": "الكل",
+      "totalSessions": "إجمالي الجلسات",
+      "weekStart": "بداية الأسبوع",
+      "weekEnd": "نهاية الأسبوع"
+    },
+    "spider": {
+      "title": "مخطط الأداء الشامل",
+      "sub": "قوة، تكرار، تغذية، سجلات، التزام",
+      "strength": "القوة",
+      "frequency": "التكرار",
+      "nutrition": "التغذية",
+      "records": "السجلات",
+      "compliance": "الالتزام"
+    },
+    "charts": {
+      "activityTrends": "اتجاهات النشاط",
+      "activityTrendsSub": "التمارين والوجبات اليومية",
+      "noData": "لا توجد بيانات متاحة",
+      "exerciseVolume": "حجم التمرين",
+      "exerciseVolumeSub": "آخر 13 يوم",
+      "mealLogs": "سجلات الوجبات",
+      "mealLogsTitle": "سجلات الوجبات",
+      "mealLogsSub": "استهلاك الوجبات اليومي",
+      "total": "الإجمالي",
+      "dailyAvg": "المعدل اليومي",
+      "peak": "الذروة",
+      "last13Days": "آخر 13 يوماً",
+      "totalSessions": "إجمالي الجلسات",
+      "peakDay": "أعلى يوم",
+      "consistency": "الانتظام",
+      "less": "أقل",
+      "more": "أكثر"
+    },
+    "workout": {
+      "title": "إحصائيات التمرين",
+      "subtitle": "تحليل شامل للأداء",
+      "totalSessions": "إجمالي الجلسات",
+      "totalVolume": "الحجم الكلي",
+      "avgVolume": "متوسط الحجم",
+      "personalRecords": "الأرقام الشخصية",
+      "compliance": "نسبة الالتزام",
+      "recentTitle": "آخر التمارين",
+      "recentSub": "أفضل جلسات التمرين",
+      "prs": "سجلات"
+    },
+    "nutrition": {
+      "title": "التغذية",
+      "subtitle": "تتبع التزام الوجبات",
+      "totalMeals": "إجمالي الوجبات",
+      "perfectDays": "الأيام المثالية",
+      "goodDays": "أيام جيدة",
+      "avgAdherence": "متوسط الالتزام",
+      "adherence": "الالتزام",
+      "adherenceLabel": "مستوى الالتزام بالتغذية"
+    },
+    "weight": {
+      "title": "تتبع الوزن",
+      "subtitle": "منحنى الوزن عبر الزمن",
+      "current": "الحالي",
+      "avg": "المتوسط",
+      "change": "التغيير"
+    },
+    "plans": {
+      "title": "الخطط والبيانات",
+      "subtitle": "خططك النشطة",
+      "exercisePlan": "خطة التمرين",
+      "mealPlan": "خطة التغذية",
+      "points": "النقاط"
+    },
+    "measurements": {
+      "title": "القياسات",
+      "weight": "الوزن الحالي",
+      "change": "التغيير"
+    },
+    "profile": {
+      "user": "المستخدم"
+    },
+    "error": {
+      "loadFailed": "فشل تحميل البيانات",
+      "retry": "إعادة المحاولة"
+    }
+  },
+  "membership": {
+    "basic": "أساسي",
+    "gold": "ذهبي",
+    "platinum": "بلاتيني"
+  },
+  "my-profile": {
+    "profile": {
+      "user": "المستخدم",
+      "basic": "أساسي",
+      "noCoach": "لا يوجد مدرب",
+      "none": "لا يوجد",
+      "noEndDate": "بلا تاريخ",
+      "expired": "منتهي الصلاحية",
+      "daysLeft": "يوم متبقي",
+      "offline": "لا يوجد اتصال — التغييرات محفوظة محلياً",
+      "draftPending": "تغييرات معلقة — ستُزامن عند الاتصال",
+      "active": "نشط",
+      "name": "الاسم",
+      "phone": "رقم الهاتف",
+      "basicInfo": "المعلومات الأساسية",
+      "calories": "السعرات",
+      "protein": "البروتين",
+      "carbs": "الكربوهيدرات",
+      "fats": "الدهون",
+      "nutritionTargets": "أهداف التغذية",
+      "caloriesTarget": "هدف السعرات",
+      "proteinPerDay": "البروتين اليومي",
+      "carbsPerDay": "الكربوهيدرات اليومية",
+      "fatsPerDay": "الدهون اليومية",
+      "todayCalories": "سعرات اليوم",
+      "remaining": "متبقي",
+      "achievements": "الإنجازات",
+      "achievementsSub": "إنجازاتك المكتسبة",
+      "quickStats": "إحصائيات سريعة",
+      "quickStatsSub": "نظرة على أدائك",
+      "plansTitle": "الخطط النشطة",
+      "plansSub": "خططك الحالية"
+    },
+    "tabs": {
+      "overview": "نظرة عامة",
+      "body": "الجسم",
+      "photos": "الصور"
+    },
+    "stats": {
+      "membership": "العضوية",
+      "coach": "المدرب",
+      "exercisePlan": "خطة التمرين",
+      "mealPlan": "خطة الوجبات",
+      "currentWeight": "الوزن الحالي",
+      "measurements": "القياسات",
+      "daysActive": "الأيام النشطة"
+    },
+    "achievements": {
+      "firstWorkout": "أول تمرين",
+      "weekStreak": "أسبوع متواصل",
+      "goalReached": "الهدف محقق",
+      "macroMaster": "خبير الماكرو",
+      "ironWill": "إرادة حديدية",
+      "champion": "بطل"
+    },
+    "labels": {
+      "direction": "اتجاه الوزن",
+      "start": "البداية",
+      "current": "الحالي",
+      "change": "التغيير",
+      "before": "قبل",
+      "after": "بعد",
+      "side": "الجانب",
+      "zoom": "تكبير",
+      "beforeAfter": "قبل / بعد"
+    },
+    "units": {
+      "kg": "كغ",
+      "cm": "سم",
+      "kcal": "سعرة"
+    },
+    "messages": {
+      "noMeasurements": "لا توجد قياسات بعد",
+      "noMeasurementsHint": "أضف قياساتك لتتبع تقدمك",
+      "startTracking": "ابدأ بتسجيل قياساتك اليوم",
+      "weightProgressionOverTime": "منحنى الوزن عبر الزمن",
+      "dailyMacroGoals": "أهداف الماكرو اليومية",
+      "trackYourMeasurements": "سجّل قياساتك بانتظام",
+      "measurementHistory": "سجل القياسات",
+      "noTimeline": "لا توجد صور بعد",
+      "uploadProgressPhotos": "أضف صور التقدم لمتابعة تحولك",
+      "photoHistory": "الجدول الزمني للصور",
+      "chooseTwoSets": "اختر مجموعتين للمقارنة",
+      "compareHint": "اسحب الشريط لمقارنة الصور",
+      "deleteMeasurementConfirm": "هل أنت متأكد من حذف هذا القياس؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deletePhotoConfirm": "هل أنت متأكد من حذف مجموعة الصور هذه؟"
+    },
+    "forms": {
+      "addMeasurement": "إضافة قياس",
+      "date": "التاريخ",
+      "weightKg": "الوزن (كغ)",
+      "waistCm": "الخصر (سم)",
+      "chestCm": "الصدر (سم)",
+      "weightOptional": "الوزن (اختياري)",
+      "noteOptional": "ملاحظة (اختياري)"
+    },
+    "table": {
+      "date": "التاريخ",
+      "weight": "الوزن",
+      "waist": "الخصر",
+      "chest": "الصدر",
+      "actions": "إجراءات"
+    },
+    "sections": {
+      "measurements": "القياسات",
+      "uploadBodyPhotos": "رفع صور الجسم",
+      "compare": "مقارنة قبل / بعد",
+      "timeline": "الجدول الزمني"
+    },
+    "actions": {
+      "edit": "تعديل",
+      "save": "حفظ",
+      "saving": "جارٍ الحفظ...",
+      "cancel": "إلغاء",
+      "delete": "حذف",
+      "apply": "تطبيق",
+      "preview": "معاينة",
+      "addBodyPhotos": "إضافة صور الجسم",
+      "hideUpload": "إخفاء الرفع",
+      "saveSet": "حفظ المجموعة",
+      "scrollLeft": "تمرير يسار",
+      "scrollRight": "تمرير يمين"
+    },
+    "sides": {
+      "all": "الكل",
+      "front": "أمام",
+      "back": "خلف",
+      "left": "يسار",
+      "right": "يمين"
+    },
+    "errors": {
+      "required": "هذا الحقل مطلوب"
+    },
+    "modals": {
+      "editProfileTitle": "تعديل الملف الشخصي",
+      "photographyTipsTitle": "نصائح التصوير",
+      "confirmDeleteTitle": "تأكيد الحذف",
+      "cropImageTitle": "اقتصاص الصورة"
+    },
+    "tips": {
+      "lighting": "استخدم إضاءة طبيعية أو ساطعة وموحدة لتجنب الظلال.",
+      "distance": "احتفظ بمسافة ثابتة من الكاميرا في كل جلسة.",
+      "angles": "التقط الصور من نفس الزوايا في كل مرة.",
+      "cameraHeight": "اضبط الكاميرا على مستوى الخصر للحصول على أفضل النتائج.",
+      "timer": "استخدم مؤقت الكاميرا لصور ثابتة.",
+      "clothes": "ارتدِ ملابس مشابهة لإظهار التغييرات بوضوح.",
+      "background": "استخدم خلفية بسيطة للتركيز على جسمك.",
+      "frequency": "التقط صوراً كل أسبوع إلى أسبوعين."
+    }
+  },
+  "workspace": {
+    "title": "مساحة العمل",
+    "calendar": "التقويم",
+    "tasks": "المهام",
+    "boards": "اللوحات",
+    "reminders": "التذكيرات",
+    "comingSoon": "قريباً..."
+  },
+  "board": {
+    "title": "اللوحة",
+    "addList": "إضافة قائمة",
+    "addCard": "إضافة بطاقة",
+    "move": "نقل",
+    "delete": "حذف",
+    "edit": "تعديل البطاقة",
+    "empty": "لا توجد بطاقات بعد",
+    "star": "تمييز",
+    "description": "الوصف",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "cardTitle": "العنوان",
+    "lists": {
+      "todo": "للتنفيذ",
+      "inProgress": "قيد التنفيذ",
+      "done": "منجز"
+    }
+  },
+  "calendar": {
+    "add": "إضافة",
+    "addNewItem": "إضافة عنصر جديد",
+    "editItem": "تعديل العنصر",
+    "addToThisDay": "إضافة لهذا اليوم",
+    "tapToSelect": "اضغط على يوم لعرض مهامه",
+    "today": "اليوم",
+    "completed": "مكتمل",
+    "noTasksTitle": "لا توجد مهام",
+    "noTasksSubtitle": "اضغط على + لإضافة مهمة جديدة",
+    "pendingChanges": "{{count}} تغييرات معلقة (ستُزامَن عند الاتصال)",
+    "settings": "إعدادات التقويم",
+    "sound": "أصوات الأحداث",
+    "commitment": "مؤقت الالتزام",
+    "commitmentRunning": "يعمل",
+    "commitmentPaused": "متوقف",
+    "start": "بدء",
+    "pause": "إيقاف",
+    "reset": "إعادة تعيين",
+    "customTypes": "أنواع مخصصة",
+    "typeName": "اسم النوع",
+    "titleLabel": "العنوان",
+    "enterTitle": "أدخل عنوان المهمة...",
+    "note": "ملاحظة",
+    "addNote": "أضف ملاحظة...",
+    "toggleNote": "ملاحظة",
+    "hideNote": "إخفاء",
+    "timePlaceholder": "HH:MM (اختياري)",
+    "selectDays": "اختر الأيام",
+    "repeatEveryDays": "كرر كل (أيام)",
+    "type": "النوع",
+    "startDate": "تاريخ البدء",
+    "startTime": "وقت البدء",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "daySat": "س",
+    "daySun": "أ",
+    "dayMon": "إ",
+    "dayTue": "ث",
+    "dayWed": "ر",
+    "dayThu": "خ",
+    "dayFri": "ج",
+    "weekdays": {
+      "saturday": "السبت",
+      "sunday": "الأحد",
+      "monday": "الإثنين",
+      "tuesday": "الثلاثاء",
+      "wednesday": "الأربعاء",
+      "thursday": "الخميس",
+      "friday": "الجمعة"
+    },
+    "january": "يناير",
+    "february": "فبراير",
+    "march": "مارس",
+    "april": "أبريل",
+    "may": "مايو",
+    "june": "يونيو",
+    "july": "يوليو",
+    "august": "أغسطس",
+    "september": "سبتمبر",
+    "october": "أكتوبر",
+    "november": "نوفمبر",
+    "december": "ديسمبر",
+    "types": {
+      "all": "الكل",
+      "habit": "عادة",
+      "task": "مهمة",
+      "meeting": "اجتماع",
+      "reminder": "تذكير",
+      "billing": "فاتورة",
+      "custom": "مخصص"
+    },
+    "recurrence": "التكرار",
+    "recurrenceOptions": {
+      "none": "لا يتكرر",
+      "daily": "يومياً",
+      "weekly": "أسبوعياً",
+      "monthly": "شهرياً",
+      "every_x_days": "كل X أيام",
+      "custom": "أيام مخصصة"
+    },
+    "events": "أحداث",
+    "activeDays": "أيام نشطة",
+    "monthView": "شهر",
+    "selected": "محدد"
+  },
+  "todo": {
+    "todos": "المهام",
+    "add": "إضافة",
+    "addTask": "إضافة مهمة",
+    "editTask": "تعديل المهمة",
+    "addTaskPlaceholder": "اكتب مهمة جديدة...",
+    "noTasks": "لا توجد مهام هنا",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "title": "العنوان",
+    "notes": "ملاحظات",
+    "notesPlaceholder": "أضف ملاحظات...",
+    "priority": {
+      "none": "بدون أولوية",
+      "low": "منخفضة",
+      "medium": "متوسطة",
+      "high": "عالية",
+      "urgent": "عاجلة"
+    },
+    "folder": "المجلد",
+    "dueDate": "تاريخ الاستحقاق",
+    "addFolder": "إضافة مجلد",
+    "folderName": "اسم المجلد",
+    "folderNamePlaceholder": "أدخل اسم المجلد...",
+    "pendingChanges": "{{count}} تغييرات معلقة",
+    "subtasks": "المهام الفرعية",
+    "addSubtask": "أضف مهمة فرعية...",
+    "deleteFolder": "حذف المجلد",
+    "deleteFolderConfirm": "ستُنقل المهام إلى الوارد. هل تريد المتابعة؟",
+    "delete": "حذف",
+    "folders": {
+      "inbox": "الوارد",
+      "today": "اليوم",
+      "starred": "المميزة"
+    }
+  },
+  "reminders": {
+    "title": "التذكيرات",
+    "subtitle": "إدارة تذكيراتك الشخصية",
+    "untitled": "تذكير",
+    "pending": "قيد الانتظار",
+    "pendingSync": "{{count}} تغييرات غير محفوظة",
+    "retry": "إعادة المحاولة",
+    "now": "الآن",
+    "before": "قبل",
+    "after": "بعد",
+    "minutesShort": "دقيقة",
+    "stats": {
+      "total": "الإجمالي",
+      "active": "نشط",
+      "today": "اليوم",
+      "upcoming": "قادم"
+    },
+    "view": {
+      "list": "قائمة",
+      "timeline": "جدول زمني"
+    },
+    "weekday": {
+      "sunday": "أحد",
+      "monday": "اثنين",
+      "tuesday": "ثلاثاء",
+      "wednesday": "أربعاء",
+      "thursday": "خميس",
+      "friday": "جمعة",
+      "saturday": "سبت",
+      "SU": "أحد",
+      "MO": "إثن",
+      "TU": "ثلا",
+      "WE": "أرب",
+      "TH": "خمي",
+      "FR": "جمع",
+      "SA": "سبت"
+    },
+    "mode": {
+      "once": "مرة واحدة",
+      "daily": "يومي",
+      "weekly": "أسبوعي",
+      "monthly": "شهري",
+      "interval": "كل فترة",
+      "prayer": "صلاة",
+      "intervalEvery": "كل"
+    },
+    "prayer": {
+      "fajr": "الفجر",
+      "sunrise": "الشروق",
+      "dhuhr": "الظهر",
+      "asr": "العصر",
+      "maghrib": "المغرب",
+      "isha": "العشاء",
+      "fallback": "وقت الصلاة"
+    },
+    "interval": {
+      "unit": {
+        "minute": "دقيقة",
+        "hour": "ساعة",
+        "day": "يوم"
+      }
+    },
+    "timeline": {
+      "empty": "لا توجد تذكيرات",
+      "past": "مضى",
+      "now": "الآن",
+      "upcoming": "قادم",
+      "status": {
+        "past": "مضى",
+        "now": "الآن",
+        "upcoming": "قادم"
+      },
+      "subtitle": "جدول تذكيراتك لليوم"
+    },
+    "empty": {
+      "title": "لا توجد تذكيرات",
+      "hint": "أضف تذكيراتك للبدء",
+      "day": "لا توجد تذكيرات لهذا اليوم"
+    },
+    "dueTitle": "تذكير!",
+    "form": {
+      "title": "العنوان",
+      "titlePh": "عنوان التذكير",
+      "notes": "ملاحظات",
+      "notesPh": "أضف ملاحظة...",
+      "mode": "التكرار",
+      "times": "الأوقات",
+      "addTime": "إضافة وقت",
+      "weekdays": "أيام الأسبوع",
+      "prayer": "الصلاة",
+      "intervalEvery": "كل",
+      "minutes": "دقائق",
+      "newTitle": "تذكير جديد",
+      "editTitle": "تعديل التذكير",
+      "notesPlaceholder": "ملاحظات اختيارية",
+      "modePh": "اختر الوضع",
+      "beforeAfter": "قبل / بعد",
+      "intervalStart": "بداية الفترة",
+      "todayPrayerTimes": "مواقيت اليوم"
+    },
+    "actions": {
+      "createNew": "جديد",
+      "cancel": "إلغاء",
+      "save": "حفظ",
+      "done": "تم",
+      "snooze": "لاحقاً",
+      "add": "إضافة",
+      "edit": "تعديل",
+      "delete": "حذف",
+      "close": "إغلاق",
+      "openCalendar": "فتح التقويم"
+    },
+    "quick": {
+      "title": "تذكير سريع",
+      "createIn": "تذكير بعد",
+      "custom": "مخصص...",
+      "defaultTitle": "تنبيه سريع",
+      "after": "بعد",
+      "alertIn": "تنبيه خلال"
+    },
+    "next": "التالي",
+    "passed": "انتهى",
+    "willStartAfter": "سيبدأ بعد",
+    "errors": {
+      "title": "العنوان مطلوب",
+      "mode": "اختر وضع التذكير",
+      "loadFailed": "تعذر تحميل التذكيرات",
+      "createFailed": "تعذر إنشاء التذكير"
+    },
+    "confirmDelete": "هل تريد حذف هذا التذكير؟",
+    "permission": {
+      "title": "إذن الإشعارات",
+      "description": "فعّل الإشعارات لاستلام التذكيرات في الوقت المحدد.",
+      "button": "السماح بالإشعارات"
+    },
+    "telegram": {
+      "activate": "تفعيل تيليجرام",
+      "loading": "جاري الربط…",
+      "enabled": "تيليجرام مفعّل"
+    },
+    "calendar": {
+      "title": "تقويم التذكيرات",
+      "today": "اليوم",
+      "subtitle": "اختر يوماً لعرض تذكيراته",
+      "remindersOf": "تذكيرات",
+      "total": "الإجمالي",
+      "noneForDay": "لا تذكيرات في هذا اليوم",
+      "none": "لا توجد تذكيرات",
+      "pickDay": "اختر يوماً"
+    },
+    "settings": {
+      "title": "إعدادات التذكيرات",
+      "timezone": "المنطقة الزمنية",
+      "city": "المدينة",
+      "country": "الدولة",
+      "quietFrom": "هدوء من",
+      "quietTo": "هدوء إلى",
+      "defaultSnooze": "تأجيل افتراضي"
+    }
+  },
+  "weeklyReport": {
+    "title": "التقرير الأسبوعي",
+    "subtitle": "شارك تقدمك هذا الأسبوع مع مدربك",
+    "unreadBadge": "{{count}} غير مقروء",
+    "tabs": {
+      "new": "تقرير جديد",
+      "history": "السجل"
+    },
+    "basics": "الأساسيات",
+    "weekOf": "أسبوع",
+    "cardioAdherence": "الالتزام بالكاردو",
+    "stars": {
+      "1": "ضعيف",
+      "2": "مقبول",
+      "3": "جيد",
+      "4": "جيد جداً",
+      "5": "ممتاز"
+    },
+    "diet": {
+      "title": "التغذية",
+      "hungry": "هل شعرت بالجوع خلال الأسبوع؟",
+      "mentalComfort": "هل أكلت للراحة النفسية؟",
+      "foodTooMuch": "هل شعرت أنك أكلت أكثر مما يجب؟",
+      "wantSpecific": "هل تشتهي طعاماً معيناً؟",
+      "wantSpecificPh": "مثال: شوكولاتة، بيتزا...",
+      "deviation": "هل كان هناك خروج عن الدايت؟",
+      "deviationTimes": "عدد المرات",
+      "deviationDetails": "التفاصيل",
+      "deviationPh": "اكتب باختصار ماذا حدث..."
+    },
+    "training": {
+      "title": "التدريب",
+      "intensityOk": "هل كانت شدة التمرين مناسبة؟",
+      "shapeChange": "هل لاحظت تحسناً في شكل جسمك؟",
+      "fitnessChange": "هل لاحظت تحسناً في لياقتك؟",
+      "sleepEnough": "هل حصلت على نوم كافٍ؟",
+      "sleepHours": "تقريباً كم ساعة نمت يومياً؟",
+      "daysDeviation": "هل خرجت عن أيام التمرين المحددة؟",
+      "deviationCount": "عدد الأيام",
+      "deviationReason": "السبب",
+      "programNotes": "ملاحظات البرنامج",
+      "programNotesPh": "أي ملاحظات تريد مشاركتها مع المدرب..."
+    },
+    "measurements": {
+      "title": "القياسات",
+      "optionalHint": "اختياري — الوزن ومحيط الخصر حالياً",
+      "date": "التاريخ",
+      "weight": "الوزن (كجم)",
+      "waist": "الخصر (سم)"
+    },
+    "notify": {
+      "title": "الإشعارات",
+      "coach": "إبلاغ المدرب",
+      "coachDesc": "إرسال تنبيه عند إرسال التقرير"
+    },
+    "photos": {
+      "skipped": "يمكن إضافة صور التقدم لاحقاً من الملف الشخصي."
+    },
+    "submit": {
+      "cta": "إرسال التقرير",
+      "sending": "جاري الإرسال..."
+    },
+    "success": "تم إرسال التقرير بنجاح!",
+    "errors": {
+      "required": "هذا الحقل مطلوب",
+      "unknown": "حدث خطأ غير متوقع. حاول مرة أخرى."
+    },
+    "history": {
+      "loading": "جاري تحميل التقارير...",
+      "error": "تعذر تحميل التقارير",
+      "empty": "لا توجد تقارير سابقة بعد",
+      "weekOf": "الأسبوع",
+      "createdAt": "تاريخ الإرسال",
+      "noteRead": "مقروء",
+      "noteUnread": "ملاحظة جديدة",
+      "noNote": "لا توجد ملاحظة بعد",
+      "viewNote": "عرض الملاحظة",
+      "noteTitle": "ملاحظة المدرب — أسبوع {{week}}",
+      "markingRead": "جاري التحديد كمقروء...",
+      "markReadError": "تعذر تحديد الملاحظة كمقروءة",
+      "page": "صفحة {{page}}",
+      "prev": "السابق",
+      "next": "التالي"
+    }
+  },
+  "progressDeep": {
+    "title": "التقدم",
+    "subtitle": "أرقام القوة والجلسات وتفاصيل اليوم",
+    "windowLabel": "الفترة",
+    "windowDays": "{{days}} يوم",
+    "exerciseLabel": "التمرين محل التركيز",
+    "noExercises": "لا توجد اقتراحات تمارين بعد. واصل تسجيل المجموعات.",
+    "exerciseDetail": "{{name}}",
+    "noDeltas": "لا توجد بيانات تغيير حديثة لهذا التمرين.",
+    "sessionsTitle": "الجلسات الأخيرة",
+    "emptySessions": "لا توجد جلسات",
+    "topSetsTitle": "أفضل المجموعات",
+    "emptyTopSets": "لا توجد مجموعات بعد",
+    "e1rmSeriesTitle": "سلسلة e1RM (أسبوعي)",
+    "emptySeries": "لا توجد سلسلة e1RM بعد",
+    "dayTitle": "يوم محدد",
+    "dayDate": "التاريخ (YYYY-MM-DD)",
+    "dayEmpty": "أدخل تاريخاً لعرض تفاصيل اليوم",
+    "dayNoSets": "لا توجد مجموعات في هذا اليوم",
+    "kpi": {
+      "adherence": "الالتزام",
+      "sessions": "الجلسات",
+      "volume": "الحجم",
+      "prs": "أرقام قياسية",
+      "streak": "سلسلة {{days}} يوم",
+      "last": "آخر: {{date}}",
+      "avgSession": "متوسط/جلسة {{value}}"
+    },
+    "delta": {
+      "weight": "Δ الوزن",
+      "reps": "Δ التكرارات",
+      "e1rm": "Δ e1RM"
+    },
+    "day": {
+      "exercises": "تمارين",
+      "sets": "مجموعات",
+      "volume": "حجم",
+      "best": "أفضل {{w}} / {{r}} / e1RM {{e}}"
+    },
+    "errors": {
+      "loadUser": "تعذر تحميل ملفك الشخصي",
+      "loadProgress": "فشل تحميل التقدم"
+    }
+  },
+  "legal": {
+    "privacy": "سياسة الخصوصية",
+    "terms": "شروط الاستخدام"
+  },
+  "chatModeration": {
+    "report": "إبلاغ",
+    "block": "حظر المستخدم",
+    "reportTitle": "الإبلاغ عن محتوى",
+    "reportBody": "سيراجع فريقنا هذه المحادثة. البلاغات الكاذبة قد تؤدي لإجراء على الحساب.",
+    "reportSpam": "رسائل مزعجة",
+    "reportAbuse": "تحرش أو إساءة",
+    "reportInappropriate": "محتوى غير لائق",
+    "reportOther": "أخرى",
+    "reportSuccess": "شكرًا — تم استلام بلاغك.",
+    "reportFailed": "تعذر إرسال البلاغ",
+    "blockTitle": "حظر هذا المستخدم؟",
+    "blockBody": "لن تظهر لك هذه المحادثة بعد الآن. يمكنك التواصل مع الدعم لاستعادتها.",
+    "blockConfirm": "حظر",
+    "blockSuccess": "تم حظر المستخدم",
+    "blockFailed": "تعذر حظر المستخدم",
+    "cancel": "إلغاء"
+  }
+}

@@ -1,0 +1,1631 @@
+{
+  "auth": {
+    "brandTagline": "Your personal coach",
+    "eyebrow": "Train smarter",
+    "heroTitle": "Achieve Your Goals",
+    "heroTitleLead": "Achieve your",
+    "heroTitleAccent": "goals",
+    "heroTitleTail": "faster.",
+    "heroSubtitle": "Personalized training, precise tracking, real results — built around you.",
+    "hero": {
+      "clients": "Clients",
+      "nutritionPrograms": "Nutrition programs",
+      "exercisePrograms": "Exercise programs"
+    },
+    "pill": {
+      "personalized": "Personalized Training",
+      "tracking": "Progress Tracking",
+      "coaching": "Professional Coaching"
+    },
+    "welcomeBack": "Welcome back",
+    "signIn": "Sign In",
+    "subtitle": "Continue your fitness journey",
+    "credentials": "Login Credentials",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "passwordPlaceholder": "••••••••",
+    "forgotPassword": "Forgot password?",
+    "noAccount": "Don't have an account?",
+    "signUp": "Sign up",
+    "noAccountCoach": "Accounts are created by your coach or gym admin.",
+    "needAccount": "Need an account?",
+    "contactCoachCta": "Contact your coach",
+    "forgotPasswordConfirm": "We will email a one-time code to reset your password for this address.",
+    "forgotCancel": "Cancel",
+    "forgotSendOtp": "Send code",
+    "resetTitle": "Reset password",
+    "resetCheckEmail": "If an account exists for this email, a reset code was sent. Check your inbox, then ask your coach if you need help finishing the reset.",
+    "contactCoachHint": "Please contact your coach or gym admin for help with your account.",
+    "showPassword": "Show Password",
+    "hidePassword": "Hide Password",
+    "signInButton": "Log in",
+    "backToDiscovery": "Back to email or license",
+    "backToDiscoveryHint": "Change organization / license",
+    "secureNote": "Fully encrypted and secure",
+    "discovery": {
+      "title": "Connect your training space",
+      "subtitle": "Enter the email tied to your membership, or the license key your coach shared. The platform works with any gym or coach.",
+      "tabEmail": "Email",
+      "tabLicense": "License",
+      "emailLabel": "Membership email",
+      "emailPlaceholder": "you@company.com",
+      "licenseLabel": "License key",
+      "licensePlaceholder": "SF-XXXXXX-XXXXXX-XXXX",
+      "continue": "Continue",
+      "skip": "Skip and use default setup",
+      "resolveError": "Could not resolve your organization. Check the details and try again.",
+      "emailNotFound": "This email is not registered to any organization. Check the email or contact your coach.",
+      "invalidEmail": "Please enter a valid email address.",
+      "invalidLicenseFormat": "Invalid license key format. Example: SF-XXXXXX-XXXXXX-XXXX",
+      "invalidLicense": "This license key is invalid or expired.",
+      "hintEmail": "Use the email your coach or gym registered you with.",
+      "hintLicense": "A key your coach or gym shares with members."
+    },
+    "trust": {
+      "encrypted": "Encrypted",
+      "members": "12K members",
+      "trusted": "Trusted"
+    },
+    "offline": "No internet connection",
+    "headline": "Train",
+    "ticker1": "Train smarter",
+    "ticker2": "Track your progress",
+    "ticker3": "Build your strength",
+    "ticker4": "Stay consistent",
+    "ticker5": "Push harder",
+    "errors": {
+      "invalidEmail": "Invalid email address",
+      "passwordRequired": "Password is required",
+      "invalidCredentials": "Incorrect email or password",
+      "accountPending": "Your account is under review",
+      "accountSuspended": "Your account is temporarily suspended",
+      "serverError": "Server error, please try again",
+      "loginFailed": "Login failed",
+      "wrongOrganization": "This account belongs to another organization",
+      "noInternet": "No internet connection"
+    }
+  },
+  "MyNutrition": {
+    "screenTitle": "My Nutrition",
+    "dailyTarget": "Daily Target",
+    "todayCalories": "Today's Calories",
+    "mealsToday": "Today's Meals",
+    "kcal": "kcal",
+    "done": "Done",
+    "mealsCompleted": "Completed Meals",
+    "meal": "Meal",
+    "items": "Items",
+    "markAll": "Mark All",
+    "allMarked": "All Marked",
+    "taken": "Taken",
+    "markTaken": "Mark as Taken",
+    "supplements": "Supplements",
+    "or": "Or",
+    "noMeals": "No meals available",
+    "pickAnotherDay": "Choose another day to view its meals",
+    "notFoundTitle": "Plan Not Found",
+    "notFoundDesc": "No nutrition plan has been assigned yet. Contact your coach.",
+    "refresh": "Refresh",
+    "notesTitle": "Coach Notes",
+    "historyTitle": "History",
+    "noHistory": "No history yet",
+    "pendingChanges": "Changes pending sync",
+    "pendingChangesCount": "{{count}} offline changes — auto-sync when online",
+    "syncNow": "Sync Now",
+    "syncingProgress": "Syncing your progress…",
+    "offlineSaved": "Saved offline",
+    "days": {
+      "saturday": "Saturday",
+      "sunday": "Sunday",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday"
+    }
+  },
+  "MyWorkouts": {
+    "title": "My Workouts",
+    "subtitle": "Follow your daily plan and log progress easily",
+    "noExercises": "No exercises for this day",
+    "pickAnotherDay": "Try another day",
+    "noPlan": "No active plan",
+    "noPlanHint": "Sign in and make sure you have an active plan, then pull to refresh",
+    "days": {
+      "saturday": "Saturday",
+      "sunday": "Sunday",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday"
+    },
+    "sections": {
+      "warmup": "Warm-up",
+      "workout": "Workout",
+      "cardio": "Cardio"
+    },
+    "table": {
+      "title": "Sets",
+      "set": "Set",
+      "weight": "Weight",
+      "reps": "Reps",
+      "done": "Done",
+      "kg": "kg",
+      "repUnit": "rep",
+      "repUnitPlural": "reps",
+      "addSet": "Add set"
+    },
+    "sync": {
+      "synced": "Synced",
+      "someFailed": "Some data failed",
+      "pendingDraft": "There is unsynced data",
+      "offline": "You are offline"
+    },
+    "notes": {
+      "modalTitle": "Workout Notes",
+      "empty": "No notes for this workout"
+    },
+    "video": {
+      "failedToLoad": "Failed to load video",
+      "unknownError": "Unknown error",
+      "error": "Video error"
+    },
+    "timer": {
+      "channelName": "Rest timer",
+      "seconds": "seconds",
+      "stopAt": "Stopped at",
+      "doneTitle": "💪 Rest time is over!",
+      "doneBody": "Time to train again."
+    },
+    "actions": {
+      "start": "Start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "freeze": "Freeze",
+      "reset": "Reset"
+    },
+    "states": {
+      "running": "Running",
+      "paused": "Paused",
+      "frozen": "Frozen",
+      "warning": "Get ready!"
+    },
+    "restTimer": {
+      "actions": {
+        "start": "Start",
+        "pause": "Pause",
+        "resume": "Resume",
+        "freeze": "Freeze",
+        "reset": "Reset"
+      },
+      "states": {
+        "warning": "Get Ready!",
+        "running": "Running",
+        "paused": "Paused",
+        "frozen": "Frozen",
+        "idle": "Ready"
+      },
+      "seconds": "Seconds",
+      "sec": "SEC",
+      "frozenAt": "Stopped at",
+      "doneTitle": "💪 Rest time is over!",
+      "doneBody": "Time to train again."
+    },
+    "media": {
+      "image": "Image",
+      "video": "Video",
+      "video2": "Video 2",
+      "youtube": "YouTube"
+    }
+  },
+  "cardioTimer": {
+    "note": "Note",
+    "actions": {
+      "start": "Start",
+      "pause": "Pause",
+      "resume": "Resume"
+    }
+  },
+  "audioHub": {
+    "title": "Audio",
+    "live": "Live",
+    "paused": "Paused",
+    "ready": "Ready",
+    "stationFallback": "Choose a station",
+    "tabs": {
+      "stations": "Stations",
+      "podcasts": "Podcasts"
+    },
+    "stations": {
+      "title": "Quran Radio Stations",
+      "count": "Station",
+      "ready": "Ready"
+    },
+    "nowPlaying": {
+      "label": "Now Playing",
+      "live": "Live"
+    },
+    "actions": {
+      "play": "Play",
+      "pause": "Pause",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "retry": "Retry",
+      "openInYoutube": "Open in YouTube",
+      "minimize": "Minimize",
+      "expand": "Expand",
+      "close": "Close"
+    },
+    "podcasts": {
+      "playlist": "Playlist",
+      "openInYoutube": "Open in YouTube",
+      "tapToLoad": "Tap to play"
+    },
+    "minimizedBar": {
+      "playing": "Playing",
+      "stopped": "Stopped"
+    },
+    "volume": "Volume"
+  },
+  "nav": {
+    "sections": {
+      "myWorkspace": "My Space",
+      "workspace": "Workspace Tools"
+    },
+    "items": {
+      "myWorkouts": "My Workouts",
+      "myNutrition": "My Nutrition",
+      "overview": "Overview",
+      "recipes": "Recipes",
+      "myReminders": "Reminders",
+      "messages": "Messages",
+      "calorieCalculator": "Workspace",
+      "calculator": "Calculator",
+      "profile": "Profile",
+      "wallet": "My Wallet",
+      "notifications": "Notifications"
+    },
+    "roles": {
+      "client": "Client",
+      "admin": "Admin",
+      "coach": "Coach",
+      "super_admin": "Super Admin"
+    },
+    "workouts": "Workouts",
+    "chat": "Chat",
+    "workspace": "Workspace",
+    "nutrition": "Nutrition",
+    "myStats": "My Stats",
+    "sidebar": "Sidebar",
+    "reminders": "Reminders",
+    "profile": "Profile",
+    "calculator": "Calculator",
+    "language": "Language",
+    "logout": "Log Out",
+    "recipes": "Recipes",
+    "wallet": "My Wallet",
+    "chatSettings": "Settings",
+    "notifSettings": "Notif. settings",
+    "notifications": "Inbox",
+    "weeklyReport": "Weekly Report",
+    "progress": "Progress",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "sidebar": {
+    "logoutTitle": "Log Out",
+    "logoutMessage": "Are you sure you want to log out?",
+    "cancel": "Cancel",
+    "logout": "Log Out"
+  },
+  "tabs": {
+    "workouts": "Workout",
+    "chat": "Messages",
+    "tools": "Tools",
+    "menu": "Menu"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "retry": "Retry",
+    "save": "Save",
+    "close": "Close",
+    "back": "Back",
+    "confirm": "Confirm"
+  },
+  "reminders": {
+    "title": "Reminders",
+    "subtitle": "Manage your personal reminders",
+    "next": "Next",
+    "now": "Now",
+    "passed": "Passed",
+    "before": "Before",
+    "after": "After",
+    "minutesShort": "min",
+    "willStartAfter": "Starts after",
+    "untitled": "Untitled",
+    "pending": "Pending",
+    "pendingSync": "{{count}} unsaved changes",
+    "retry": "Retry",
+    "dueTitle": "Reminder!",
+    "stats": {
+      "total": "Total",
+      "active": "Active",
+      "today": "Today",
+      "upcoming": "Upcoming"
+    },
+    "interval": {
+      "unit": {
+        "minute": "Minute",
+        "hour": "Hour",
+        "day": "Day"
+      }
+    },
+    "weekday": {
+      "SU": "Sun",
+      "MO": "Mon",
+      "TU": "Tue",
+      "WE": "Wed",
+      "TH": "Thu",
+      "FR": "Fri",
+      "SA": "Sat",
+      "sunday": "Sunday",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday"
+    },
+    "mode": {
+      "once": "Once",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "prayer": "Prayer Time",
+      "interval": "Interval",
+      "intervalEvery": "Every"
+    },
+    "prayer": {
+      "fajr": "Fajr",
+      "sunrise": "Sunrise",
+      "dhuhr": "Dhuhr",
+      "asr": "Asr",
+      "maghrib": "Maghrib",
+      "isha": "Isha",
+      "fallback": "Prayer"
+    },
+    "view": {
+      "list": "List",
+      "timeline": "Timeline"
+    },
+    "timeline": {
+      "empty": "No reminders for this day",
+      "subtitle": "Today's timeline",
+      "status": {
+        "past": "Past",
+        "now": "Now",
+        "upcoming": "Upcoming"
+      },
+      "past": "Past",
+      "now": "Now",
+      "upcoming": "Upcoming"
+    },
+    "quick": {
+      "title": "Quick Reminder",
+      "after": "Quick",
+      "custom": "Custom...",
+      "alertIn": "Alert in",
+      "createIn": "Create in",
+      "defaultTitle": "Quick alert"
+    },
+    "actions": {
+      "createNew": "Add",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save",
+      "cancel": "Cancel",
+      "close": "Close",
+      "done": "Done",
+      "add": "Add",
+      "snooze": "Snooze",
+      "openCalendar": "Open Calendar"
+    },
+    "form": {
+      "newTitle": "New Reminder",
+      "editTitle": "Edit Reminder",
+      "title": "Title",
+      "titlePh": "Reminder title",
+      "notes": "Notes",
+      "notesPlaceholder": "Add a note...",
+      "notesPh": "Add a note...",
+      "mode": "Repeat Type",
+      "modePh": "Choose type",
+      "times": "Times",
+      "addTime": "Add Time",
+      "weekdays": "Weekdays",
+      "prayer": "Prayer",
+      "beforeAfter": "Before / After",
+      "minutes": "Minutes",
+      "intervalEvery": "Every how many hours",
+      "intervalStart": "Start time",
+      "todayPrayerTimes": "Today's prayer times"
+    },
+    "errors": {
+      "title": "Title is required",
+      "mode": "Choose a repeat type",
+      "loadFailed": "Unable to load reminders. Check your connection.",
+      "createFailed": "Unable to create reminder"
+    },
+    "empty": {
+      "day": "No reminders",
+      "title": "No reminders yet",
+      "hint": "Add your reminders to get started"
+    },
+    "confirmDelete": "Are you sure you want to delete this reminder?",
+    "permission": {
+      "title": "Notifications permission required",
+      "description": "To make reminders work properly, notifications must be enabled.",
+      "button": "Enable Notifications"
+    },
+    "telegram": {
+      "activate": "Connect Telegram",
+      "loading": "Connecting...",
+      "enabled": "Telegram enabled ✓"
+    },
+    "calendar": {
+      "title": "Calendar",
+      "today": "Today",
+      "subtitle": "Tap a day to see reminders",
+      "remindersOf": "Reminders",
+      "total": "Total:",
+      "noneForDay": "No reminders for this day",
+      "none": "Choose a day to view reminders",
+      "pickDay": "Choose a day"
+    },
+    "settings": {
+      "title": "Settings",
+      "timezone": "Time Zone",
+      "city": "City",
+      "country": "Country",
+      "quietFrom": "Quiet from",
+      "quietTo": "Quiet to",
+      "defaultSnooze": "Default Snooze (minutes)"
+    }
+  },
+  "creditCard": {
+    "labels": {
+      "income": "Income",
+      "expenses": "Expenses",
+      "commitments": "Commitments",
+      "remaining": "Remaining"
+    }
+  },
+  "restTimer": {
+    "title": "Take a Break",
+    "warning": "Rest is over!",
+    "adjust": "Long press to adjust",
+    "states": {
+      "running": "Counting",
+      "paused": "Paused"
+    },
+    "actions": {
+      "start": "Start",
+      "pause": "Pause",
+      "resume": "Resume",
+      "stop": "Stop"
+    }
+  },
+  "Recipes": {
+    "title": "Recipes",
+    "desc": "Explore your healthy recipes",
+    "tabAll": "All",
+    "featured": "Featured",
+    "statTotal": "Total Recipes",
+    "statTotalSub": "Recipes available",
+    "statAvgCal": "Average Calories",
+    "statAvgPro": "Average Protein",
+    "searchPlaceholder": "Search for a recipe...",
+    "filters": "Filter",
+    "filterTitle": "Filter Options",
+    "filterMealType": "Meal Type",
+    "satietyLabel": "Satiety Level",
+    "maxCalories": "Max Calories",
+    "sortLabel": "Sort",
+    "sortNewest": "Newest",
+    "sortCalories": "Calories",
+    "sortProtein": "Protein",
+    "sortCarbs": "Carbs",
+    "sortFat": "Fat",
+    "sortTitle": "Name",
+    "reset": "Reset",
+    "viewFull": "View Recipe",
+    "emptyTitle": "No Recipes",
+    "emptySubtitle": "Try adjusting the filter options",
+    "nutrition": "Nutrition Facts",
+    "calories": "Calories",
+    "protein": "Protein",
+    "carbs": "Carbohydrates",
+    "fat": "Fat",
+    "ingredients": "Ingredients",
+    "creamIngredients": "Cream Ingredients",
+    "sauceIngredients": "Sauce Ingredients",
+    "directions": "Directions",
+    "watchVideo": "Watch Tutorial Video",
+    "favorite": "Add to Favorites",
+    "unfavorite": "Remove from Favorites",
+    "kcal": "kcal",
+    "noFavorites": "No favorite recipes yet",
+    "mealType": {
+      "savory_breakfast": "Savory Breakfast",
+      "breakfast": "Breakfast",
+      "lunch": "Lunch",
+      "dinner": "Dinner",
+      "snack": "Snack",
+      "sweet": "Sweet",
+      "salad": "Salad",
+      "soup": "Soup",
+      "drink": "Drink",
+      "dessert": "Dessert"
+    },
+    "satiety": {
+      "low": "Low Satiety",
+      "medium": "Medium Satiety",
+      "high": "High Satiety"
+    }
+  },
+  "chat": {
+    "appbar": {
+      "title": "Conversations",
+      "unread": "{{count}} unread messages"
+    },
+    "group": "Group",
+    "direct": "Direct",
+    "tabs": {
+      "all": "All",
+      "unread": "Unread",
+      "groups": "Groups"
+    },
+    "date": {
+      "today": "Today",
+      "yesterday": "Yesterday"
+    },
+    "header": {
+      "typing": "Typing...",
+      "online": "Online now"
+    },
+    "composer": {
+      "placeholder": "Write a message...",
+      "disabled": "Choose a conversation"
+    },
+    "list": {
+      "empty": "No conversations"
+    },
+    "empty": {
+      "pick": "Choose a conversation",
+      "hint": "Choose a conversation from the list to start messaging"
+    },
+    "search": {
+      "results": "Search Results"
+    },
+    "preview": {
+      "photo": "Photo",
+      "video": "Video",
+      "file": "File",
+      "voice": "Voice message"
+    },
+    "attach": {
+      "title": "Send Attachment",
+      "photoLibrary": "Photo Library",
+      "camera": "Camera",
+      "document": "Document"
+    },
+    "message": {
+      "failed": "Failed to send — tap to retry"
+    },
+    "alerts": {
+      "permissionTitle": "Permission needed",
+      "micPermission": "Microphone access is required.",
+      "photosPermission": "Photo library access is required.",
+      "cameraPermission": "Camera access is required.",
+      "errorTitle": "Error",
+      "sendFailed": "Failed to send message",
+      "voiceFailed": "Failed to send voice message",
+      "retryTitle": "Retry",
+      "retryAttachment": "Please reselect the attachment and send it again."
+    }
+  },
+  "notifSettings": {
+    "title": "Notification Settings",
+    "subtitle": "Chat & reminder preferences",
+    "unifiedTitle": "Notification Settings",
+    "unifiedSubtitle": "Messages, sounds, and reminders",
+    "tabs": {
+      "chat": "Messages",
+      "reminders": "Reminders"
+    },
+    "infoNote": "Some notifications depend on system settings. If you're not receiving notifications, check the app settings on your device.",
+    "permission": {
+      "granted": "Notifications enabled",
+      "denied": "Notifications disabled",
+      "deniedHint": "Enable notifications from device settings to receive messages",
+      "needsOs": "On in the app — device permission needed",
+      "needsOsHint": "Tap Open Settings, allow notifications for this app, then return here",
+      "openSettings": "Open Settings"
+    },
+    "sections": {
+      "master": "Main Control",
+      "appearance": "Message Display",
+      "alerts": "Alerts",
+      "badge": "App Badge",
+      "muted": "Muted Conversations",
+      "system": "System Settings"
+    },
+    "rows": {
+      "enable": {
+        "title": "Enable Notifications",
+        "subtitle": "Receive notifications for new messages"
+      },
+      "showPreview": {
+        "title": "Message Preview",
+        "subtitle": "Show message content in the notification"
+      },
+      "groupByConvo": {
+        "title": "Group by Conversation",
+        "subtitle": "Group notifications for each conversation together"
+      },
+      "sound": {
+        "title": "Notification Sound",
+        "subtitle": "Play a sound when receiving a message"
+      },
+      "vibration": {
+        "title": "Vibration",
+        "subtitle": "Vibrate the device when receiving a message"
+      },
+      "backgroundOnly": {
+        "title": "Only When Closed",
+        "subtitle": "Notifications only when the app is in the background"
+      },
+      "badge": {
+        "title": "App Icon Badge",
+        "subtitle": "Show unread message count on the app icon"
+      },
+      "systemSettings": {
+        "title": "System Settings",
+        "subtitle": "Open notification settings on the device"
+      }
+    },
+    "muted": {
+      "none": "No muted conversations",
+      "tapToUnmute": "Tap to unmute",
+      "unmute": "Unmute"
+    },
+    "reminder": {
+      "location": "Location & Timezone",
+      "timezone": "Timezone",
+      "city": "City",
+      "country": "Country",
+      "defaults": "Reminder Defaults",
+      "snooze": "Default snooze",
+      "sound": "Default sound",
+      "quiet": "Quiet Hours",
+      "quietStart": "Quiet start",
+      "quietEnd": "Quiet end",
+      "save": "Save reminder settings",
+      "sounds": {
+        "chime": "Chime",
+        "soft": "Soft Bell",
+        "drop": "Water Drop"
+      }
+    }
+  },
+  "workspace": {
+    "title": "Workspace",
+    "calendar": "Calendar",
+    "tasks": "Tasks",
+    "boards": "Boards",
+    "comingSoon": "Coming soon...",
+    "reminders": "Reminders"
+  },
+  "board": {
+    "title": "Board",
+    "addList": "Add list",
+    "addCard": "Add card",
+    "move": "Move",
+    "delete": "Delete",
+    "edit": "Edit card",
+    "empty": "No cards yet",
+    "star": "Star",
+    "description": "Description",
+    "save": "Save",
+    "cancel": "Cancel",
+    "cardTitle": "Title",
+    "lists": {
+      "todo": "To Do",
+      "inProgress": "In Progress",
+      "done": "Done"
+    }
+  },
+  "calendar": {
+    "add": "Add",
+    "addToThisDay": "Add to This Day",
+    "today": "Today",
+    "completed": "Completed",
+    "tapToSelect": "Tap any day to view its tasks",
+    "noTasksTitle": "No Tasks",
+    "noTasksSubtitle": "Add a task for this day",
+    "editItem": "Edit Item",
+    "addNewItem": "Add New Item",
+    "titleLabel": "Title",
+    "enterTitle": "Enter title",
+    "note": "Note",
+    "addNote": "Add a note...",
+    "toggleNote": "Note",
+    "hideNote": "Hide",
+    "timePlaceholder": "HH:MM (optional)",
+    "selectDays": "Select days",
+    "repeatEveryDays": "Repeat every (days)",
+    "type": "Type",
+    "startDate": "Start Date",
+    "startTime": "Start Time",
+    "recurrence": "Recurrence",
+    "cancel": "Cancel",
+    "save": "Save",
+    "pendingChanges": "{{count}} pending changes — will sync when online",
+    "settings": "Calendar settings",
+    "sound": "Event sounds",
+    "commitment": "Commitment timer",
+    "commitmentRunning": "Running",
+    "commitmentPaused": "Paused",
+    "start": "Start",
+    "pause": "Pause",
+    "reset": "Reset",
+    "customTypes": "Custom types",
+    "typeName": "Type name",
+    "types": {
+      "all": "All",
+      "habit": "Habit",
+      "task": "Task",
+      "meeting": "Meeting",
+      "reminder": "Reminder",
+      "billing": "Billing",
+      "custom": "Custom"
+    },
+    "january": "January",
+    "february": "February",
+    "march": "March",
+    "april": "April",
+    "may": "May",
+    "june": "June",
+    "july": "July",
+    "august": "August",
+    "september": "September",
+    "october": "October",
+    "november": "November",
+    "december": "December",
+    "daySat": "Sat",
+    "daySun": "Sun",
+    "dayMon": "Mon",
+    "dayTue": "Tue",
+    "dayWed": "Wed",
+    "dayThu": "Thu",
+    "dayFri": "Fri",
+    "weekdays": {
+      "saturday": "Saturday",
+      "sunday": "Sunday",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday"
+    },
+    "recurrenceOptions": {
+      "none": "None",
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "monthly": "Monthly",
+      "every_x_days": "Every X days",
+      "custom": "Custom days"
+    },
+    "events": "events",
+    "activeDays": "active days",
+    "monthView": "Month",
+    "selected": "Selected"
+  },
+  "todo": {
+    "todos": "Tasks",
+    "add": "Add",
+    "addTask": "Add Task",
+    "editTask": "Edit Task",
+    "addFolder": "New Folder",
+    "addTaskPlaceholder": "New task...",
+    "noTasks": "No tasks",
+    "title": "Title",
+    "notes": "Notes",
+    "notesPlaceholder": "Add notes...",
+    "priority": {
+      "none": "None",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "folder": "Folder",
+    "dueDate": "Due Date",
+    "cancel": "Cancel",
+    "save": "Save",
+    "folderName": "Folder Name",
+    "folderNamePlaceholder": "Example: Work, Personal...",
+    "pendingChanges": "{{count}} pending changes — will sync when online",
+    "subtasks": "Subtasks",
+    "addSubtask": "Add subtask...",
+    "deleteFolder": "Delete folder",
+    "deleteFolderConfirm": "Tasks in this folder move to Inbox. Continue?",
+    "delete": "Delete",
+    "folders": {
+      "inbox": "Inbox",
+      "today": "Today",
+      "starred": "Starred"
+    }
+  },
+  "types": {
+    "all": "All",
+    "habit": "Habit",
+    "task": "Task",
+    "meeting": "Meeting",
+    "reminder": "Reminder",
+    "billing": "Billing",
+    "custom": "Custom"
+  },
+  "money": {
+    "header": {
+      "title": "Money Management",
+      "subtitle": "Financial Dashboard"
+    },
+    "card": {
+      "label": "Total Balance",
+      "currentBalance": "Current Balance",
+      "spendRate": "Spending Rate",
+      "secured": "Protected and Secure"
+    },
+    "future": "Future",
+    "creditCard": {
+      "income": "Income",
+      "expenses": "Expenses",
+      "commitments": "Commitments",
+      "remaining": "Remaining"
+    },
+    "tabs": {
+      "income": "Income",
+      "expenses": "Expenses",
+      "commitments": "Commitments",
+      "zakat": "Zakat",
+      "expected": "Expected"
+    },
+    "common": {
+      "currency": "EGP",
+      "cancel": "Cancel",
+      "save": "Save",
+      "delete": "Delete",
+      "deleteConfirm": "Are you sure you want to delete?"
+    },
+    "pendingChanges": "{{count}} pending changes - will sync when online",
+    "states": {
+      "noIncome": "No income",
+      "noExpenses": "No expenses",
+      "noCommitments": "No commitments",
+      "noZakat": "No zakat recorded",
+      "addFirst": "Add your first item now"
+    },
+    "income": {
+      "total": "Total Income"
+    },
+    "expenses": {
+      "total": "Total Expenses"
+    },
+    "commitments": {
+      "title": "Monthly Commitments",
+      "paid": "Paid",
+      "markAsPaid": "Mark as Paid",
+      "markedPaid": "Paid",
+      "filters": {
+        "all": "All",
+        "fixed": "Commitment",
+        "subscription": "Subscription",
+        "jamia": "Jamia"
+      }
+    },
+    "zakat": {
+      "title": "Zakat Calculator",
+      "subtitle": "Know what you owe and pay it",
+      "due": "Due",
+      "paid": "Paid",
+      "remaining": "Remaining",
+      "reachedNisab": "Nisab Reached",
+      "notReachedNisab": "Nisab Not Reached",
+      "calculationBase": "Calculation Base",
+      "baseNet": "Net",
+      "baseTotal": "Total",
+      "baseCustom": "Custom",
+      "customBasePlaceholder": "Enter amount",
+      "percentage": "Zakat Percentage",
+      "calculateBasedOn": "Calculate based on",
+      "totalDue": "Total Zakat Due",
+      "logTitle": "Zakat Log"
+    },
+    "expected": {
+      "totalLabel": "Expected Income",
+      "emptyTitle": "No expected income",
+      "emptySubtitle": "Add income you expect soon"
+    },
+    "form": {
+      "addTitle": "Add Transaction",
+      "editTitle": "Edit Transaction",
+      "types": {
+        "income": "Income",
+        "expense": "Expense",
+        "commitment": "Commitment",
+        "zakat": "Zakat"
+      },
+      "placeholders": {
+        "source": "Income source",
+        "description": "Description",
+        "zakatDescription": "Zakat description",
+        "amount": "Amount"
+      },
+      "recurringQuestion": "Recurring monthly?",
+      "futureDateWarning": "This date is in the future, so it will not affect your current balance"
+    },
+    "table": {
+      "date": "Date"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "empty": "No notifications",
+      "new": "New"
+    }
+  },
+  "profile": {
+    "user": "User",
+    "header": {
+      "title": "Profile"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "body": "Body",
+      "photos": "Photos"
+    },
+    "stats": {
+      "membership": "Membership",
+      "coach": "Coach",
+      "workoutPlan": "Workout Plan",
+      "mealPlan": "Meal Plan",
+      "basic": "Basic",
+      "noCoach": "No coach",
+      "none": "None"
+    },
+    "subscription": {
+      "title": "Subscription",
+      "subtitle": "Your subscription details",
+      "start": "Start date",
+      "end": "End date",
+      "noEnd": "No end date",
+      "expired": "Expired",
+      "daysLeft": "{{count}} days left"
+    },
+    "nutrition": {
+      "title": "Nutrition Goals",
+      "subtitle": "Target daily macros",
+      "calories": "Calories",
+      "protein": "Protein",
+      "carbs": "Carbohydrates",
+      "fats": "Fats",
+      "fiber": "Fiber"
+    },
+    "activity": {
+      "sedentary": "Sedentary",
+      "light": "Light",
+      "moderate": "Moderate",
+      "active": "Active",
+      "veryActive": "Very active"
+    },
+    "gender": {
+      "male": "Male",
+      "female": "Female"
+    },
+    "info": {
+      "title": "Personal Information",
+      "subtitle": "Your personal details",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "gender": "Gender",
+      "birthDate": "Birth date",
+      "membership": "Membership",
+      "activityLevel": "Activity level",
+      "points": "Points",
+      "defaultRest": "Default rest time",
+      "notes": "Notes"
+    },
+    "units": {
+      "kg": "kg",
+      "cm": "cm",
+      "kcal": "kcal",
+      "g": "g"
+    },
+    "weight": {
+      "title": "Weight Tracking",
+      "subtitle": "Your weight progress over time",
+      "noData": "No measurements",
+      "noDataHint": "Add your first measurement now",
+      "start": "Start",
+      "current": "Current",
+      "change": "Change"
+    },
+    "measurements": {
+      "addTitle": "Add Measurement",
+      "addSubtitle": "Record your body measurements",
+      "date": "Date",
+      "weightKg": "Weight (kg)",
+      "waistCm": "Waist (cm)",
+      "chestCm": "Chest (cm)",
+      "empty": "No measurements",
+      "emptyHint": "Start recording your measurements",
+      "historyTitle": "Measurement History",
+      "historySubtitle": "All your recorded measurements"
+    },
+    "table": {
+      "date": "Date",
+      "weight": "Weight",
+      "waist": "Waist",
+      "chest": "Chest",
+      "actions": "Actions"
+    },
+    "photos": {
+      "uploadTitle": "Upload Body Photos",
+      "uploadSubtitle": "Document your progress with photos",
+      "uploadCta": "Choose photos to upload",
+      "uploadHint": "Front, back, left side, right side",
+      "timelineTitle": "Photo Timeline",
+      "timelineSubtitle": "Track your progress photos",
+      "empty": "No photos yet",
+      "uploading": "Uploading…",
+      "uploadSuccess": "Progress photos uploaded",
+      "uploadFailed": "Could not upload photos",
+      "permissionDenied": "Photo library permission is required"
+    },
+    "legal": {
+      "title": "Privacy & legal",
+      "subtitle": "Policies and your account rights",
+      "privacy": "Privacy Policy",
+      "terms": "Terms of Service",
+      "deleteAccount": "Delete my account",
+      "deleteConfirmTitle": "Delete account permanently?",
+      "deleteConfirmBody": "This permanently deletes your So7baFit account and associated app data. This cannot be undone.",
+      "deleteConfirmAction": "Delete forever",
+      "deleteCancel": "Cancel",
+      "deleteFailed": "Could not delete account. Try again or email info@so7bafit.com.",
+      "deleting": "Deleting…"
+    },
+    "sides": {
+      "front": "Front",
+      "back": "Back",
+      "left": "Left",
+      "right": "Right"
+    },
+    "edit": {
+      "title": "Edit Profile",
+      "name": "Name",
+      "phone": "Phone Number",
+      "birthDate": "Birth date (YYYY-MM-DD)",
+      "notes": "Notes...",
+      "nutritionTargets": "Nutrition Targets",
+      "calories": "Calories Goal",
+      "protein": "Protein / Day",
+      "carbs": "Carbs / Day",
+      "fats": "Fats / Day",
+      "fiber": "Fiber (g)",
+      "defaultRest": "Default rest time (seconds)",
+      "sections": {
+        "personal": "Personal Information",
+        "activity": "Activity Level",
+        "nutrition": "Nutrition Targets",
+        "training": "Training Settings"
+      }
+    },
+    "actions": {
+      "save": "Save",
+      "edit": "Edit",
+      "delete": "Delete",
+      "cancel": "Cancel",
+      "confirm": "Confirm"
+    },
+    "confirm": {
+      "deleteTitle": "Confirm Delete",
+      "deletePhotoMessage": "Are you sure you want to delete this set of photos? This action cannot be undone.",
+      "deleteMeasurementMessage": "Are you sure you want to delete this measurement? This action cannot be undone."
+    },
+    "sync": {
+      "syncing": "{{count}} changes syncing...",
+      "pendingOffline": "{{count}} pending changes - will sync when online",
+      "offlineNotice": "You are offline - the measurement will be saved locally and synced later",
+      "pending": "Pending sync"
+    }
+  },
+  "Calculator": {
+    "title": "Calorie Calculator",
+    "subtitle": "Smart Nutrition",
+    "reset": "Reset",
+    "bmr": "BMR",
+    "tdee": "TDEE",
+    "target": "Target",
+    "tabProfile": "Profile",
+    "tabMeal": "Meal",
+    "bodyData": "Body Data",
+    "bodyDataSub": "Enter your data to calculate calories and macros",
+    "sex": "Sex",
+    "male": "Male",
+    "female": "Female",
+    "age": "Age (years)",
+    "height": "Height (cm)",
+    "weight": "Weight (kg)",
+    "bodyFat": "Body Fat %",
+    "activity": "Activity Level",
+    "goal": "Goal",
+    "calculate": "Calculate Now",
+    "dailyTarget": "Daily Target",
+    "day": "Day",
+    "macros": "Macros",
+    "macrosSub": "Ideal distribution of food groups",
+    "protein": "Protein",
+    "carbs": "Carbs",
+    "fat": "Fat",
+    "proteinShort": "P",
+    "carbsShort": "C",
+    "fatShort": "F",
+    "details": "Details",
+    "bodyFatLabel": "Body Fat %",
+    "leanMass": "Lean Mass",
+    "tip": "Tip: Enter your body fat percentage for more accurate macros based on actual lean mass.",
+    "addFood": "Add Food",
+    "addFoodSub": "Search and add foods to your meal",
+    "searchFood": "Search Food",
+    "searchFoodPlaceholder": "Search for a food...",
+    "foodNamePlaceholder": "Type a food name...",
+    "typeToSearch": "Type to search for a food",
+    "noResults": "No results",
+    "qty": "Qty",
+    "add": "Add",
+    "searchFoodHint": "Search for a food to add it to your meal",
+    "meal": "Meal",
+    "clearAll": "Clear All",
+    "noFoods": "No foods added",
+    "noFoodsSub": "Search and add foods to build your meal",
+    "totals": "Totals"
+  },
+  "stats": {
+    "title": "Statistics",
+    "subtitle": "Your full progress in one place",
+    "overview": "Overview",
+    "refresh": "Refresh",
+    "liveLabel": "Live",
+    "progressRings": "Progress Rings",
+    "progressRingsSub": "Adherence, nutrition, and weekly",
+    "hero": {
+      "weeklyWorkouts": "Weekly Workouts",
+      "weeklyMeals": "Weekly Meals",
+      "personalRecords": "Personal Records",
+      "weeklyReport": "Weekly Report",
+      "compliance": "Adherence",
+      "coachLabel": "Coach",
+      "points": "Points"
+    },
+    "kpi": {
+      "totalSessions": "Sessions",
+      "personalRecords": "Personal Records",
+      "totalVolume": "Total Volume",
+      "totalMeals": "Meals",
+      "perfectDays": "Perfect Days",
+      "compliance": "Adherence",
+      "weeklyWorkouts": "Weekly Workouts",
+      "points": "Points",
+      "periodSub": "This period",
+      "allTime": "All Time",
+      "nutritionSub": "Nutrition",
+      "thisWeek": "This Week",
+      "totalPoints": "Total Points"
+    },
+    "streak": {
+      "thisWeek": "This Week",
+      "sessions": "Sessions",
+      "allTime": "All Time",
+      "totalSessions": "Total Sessions",
+      "weekStart": "Week Start",
+      "weekEnd": "Week End"
+    },
+    "spider": {
+      "title": "Overall Performance Chart",
+      "sub": "Strength, frequency, nutrition, records, adherence",
+      "strength": "Strength",
+      "frequency": "Frequency",
+      "nutrition": "Nutrition",
+      "records": "Records",
+      "compliance": "Adherence"
+    },
+    "charts": {
+      "activityTrends": "Activity Trends",
+      "activityTrendsSub": "Daily workouts and meals",
+      "noData": "No data available",
+      "exerciseVolume": "Exercise Volume",
+      "exerciseVolumeSub": "Last 13 days",
+      "mealLogs": "Meal Logs",
+      "mealLogsTitle": "Meal Logs",
+      "mealLogsSub": "Daily meal intake",
+      "total": "Total",
+      "dailyAvg": "Daily Avg",
+      "peak": "Peak",
+      "last13Days": "Last 13 Days",
+      "totalSessions": "Total Sessions",
+      "peakDay": "Peak Day",
+      "consistency": "Consistency",
+      "less": "Less",
+      "more": "More"
+    },
+    "workout": {
+      "title": "Workout Statistics",
+      "subtitle": "Comprehensive performance analysis",
+      "totalSessions": "Total Sessions",
+      "totalVolume": "Total Volume",
+      "avgVolume": "Average Volume",
+      "personalRecords": "Personal Records",
+      "compliance": "Adherence Rate",
+      "recentTitle": "Recent Workouts",
+      "recentSub": "Best workout sessions",
+      "prs": "PRs"
+    },
+    "nutrition": {
+      "title": "Nutrition",
+      "subtitle": "Track meal adherence",
+      "totalMeals": "Total Meals",
+      "perfectDays": "Perfect Days",
+      "goodDays": "Good Days",
+      "avgAdherence": "Average Adherence",
+      "adherence": "Adherence",
+      "adherenceLabel": "Nutrition adherence level"
+    },
+    "weight": {
+      "title": "Weight Tracking",
+      "subtitle": "Weight curve over time",
+      "current": "Current",
+      "avg": "Average",
+      "change": "Change"
+    },
+    "plans": {
+      "title": "Plans & Data",
+      "subtitle": "Your active plans",
+      "exercisePlan": "Workout Plan",
+      "mealPlan": "Meal Plan",
+      "points": "Points"
+    },
+    "measurements": {
+      "title": "Measurements",
+      "weight": "Current Weight",
+      "change": "Change"
+    },
+    "profile": {
+      "user": "User"
+    },
+    "error": {
+      "loadFailed": "Failed to load data",
+      "retry": "Retry"
+    }
+  },
+  "membership": {
+    "basic": "Basic",
+    "gold": "Gold",
+    "platinum": "Platinum"
+  },
+  "my-profile": {
+    "profile": {
+      "user": "User",
+      "basic": "Basic",
+      "noCoach": "No coach",
+      "none": "None",
+      "noEndDate": "No date",
+      "expired": "Expired",
+      "daysLeft": "days left",
+      "offline": "No connection — changes saved locally",
+      "draftPending": "Pending changes — will sync when online",
+      "active": "Active",
+      "name": "Name",
+      "phone": "Phone Number",
+      "basicInfo": "Basic Information",
+      "calories": "Calories",
+      "protein": "Protein",
+      "carbs": "Carbohydrates",
+      "fats": "Fats",
+      "nutritionTargets": "Nutrition Targets",
+      "caloriesTarget": "Calories Target",
+      "proteinPerDay": "Protein per day",
+      "carbsPerDay": "Carbs per day",
+      "fatsPerDay": "Fats per day",
+      "todayCalories": "Today's Calories",
+      "remaining": "Remaining",
+      "achievements": "Achievements",
+      "achievementsSub": "Your earned achievements",
+      "quickStats": "Quick Stats",
+      "quickStatsSub": "A look at your performance",
+      "plansTitle": "Active Plans",
+      "plansSub": "Your current plans"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "body": "Body",
+      "photos": "Photos"
+    },
+    "stats": {
+      "membership": "Membership",
+      "coach": "Coach",
+      "exercisePlan": "Workout Plan",
+      "mealPlan": "Meal Plan",
+      "currentWeight": "Current Weight",
+      "measurements": "Measurements",
+      "daysActive": "Active Days"
+    },
+    "achievements": {
+      "firstWorkout": "First Workout",
+      "weekStreak": "One-Week Streak",
+      "goalReached": "Goal Reached",
+      "macroMaster": "Macro Master",
+      "ironWill": "Iron Will",
+      "champion": "Champion"
+    },
+    "labels": {
+      "direction": "Weight Trend",
+      "start": "Start",
+      "current": "Current",
+      "change": "Change",
+      "before": "Before",
+      "after": "After",
+      "side": "Side",
+      "zoom": "Zoom",
+      "beforeAfter": "Before / After"
+    },
+    "units": {
+      "kg": "kg",
+      "cm": "cm",
+      "kcal": "kcal"
+    },
+    "messages": {
+      "noMeasurements": "No measurements yet",
+      "noMeasurementsHint": "Add your measurements to track your progress",
+      "startTracking": "Start recording your measurements today",
+      "weightProgressionOverTime": "Weight progression over time",
+      "dailyMacroGoals": "Daily macro goals",
+      "trackYourMeasurements": "Track your measurements regularly",
+      "measurementHistory": "Measurement History",
+      "noTimeline": "No photos yet",
+      "uploadProgressPhotos": "Add progress photos to track your transformation",
+      "photoHistory": "Photo Timeline",
+      "chooseTwoSets": "Choose two sets to compare",
+      "compareHint": "Drag the slider to compare photos",
+      "deleteMeasurementConfirm": "Are you sure you want to delete this measurement? This action cannot be undone.",
+      "deletePhotoConfirm": "Are you sure you want to delete this set of photos?"
+    },
+    "forms": {
+      "addMeasurement": "Add Measurement",
+      "date": "Date",
+      "weightKg": "Weight (kg)",
+      "waistCm": "Waist (cm)",
+      "chestCm": "Chest (cm)",
+      "weightOptional": "Weight (optional)",
+      "noteOptional": "Note (optional)"
+    },
+    "table": {
+      "date": "Date",
+      "weight": "Weight",
+      "waist": "Waist",
+      "chest": "Chest",
+      "actions": "Actions"
+    },
+    "sections": {
+      "measurements": "Measurements",
+      "uploadBodyPhotos": "Upload Body Photos",
+      "compare": "Before / After Comparison",
+      "timeline": "Timeline"
+    },
+    "actions": {
+      "edit": "Edit",
+      "save": "Save",
+      "saving": "Saving...",
+      "cancel": "Cancel",
+      "delete": "Delete",
+      "apply": "Apply",
+      "preview": "Preview",
+      "addBodyPhotos": "Add Body Photos",
+      "hideUpload": "Hide Upload",
+      "saveSet": "Save Set",
+      "scrollLeft": "Scroll Left",
+      "scrollRight": "Scroll Right"
+    },
+    "sides": {
+      "all": "All",
+      "front": "Front",
+      "back": "Back",
+      "left": "Left",
+      "right": "Right"
+    },
+    "errors": {
+      "required": "This field is required"
+    },
+    "modals": {
+      "editProfileTitle": "Edit Profile",
+      "photographyTipsTitle": "Photography Tips",
+      "confirmDeleteTitle": "Confirm Delete",
+      "cropImageTitle": "Crop Image"
+    },
+    "tips": {
+      "lighting": "Use natural or bright even lighting to avoid shadows.",
+      "distance": "Keep a consistent distance from the camera in every session.",
+      "angles": "Take photos from the same angles every time.",
+      "cameraHeight": "Set the camera at waist level for best results.",
+      "timer": "Use the camera timer for steady shots.",
+      "clothes": "Wear similar clothes to show changes clearly.",
+      "background": "Use a simple background to keep the focus on your body.",
+      "frequency": "Take photos every one to two weeks."
+    }
+  },
+  "weeklyReport": {
+    "title": "Weekly Report",
+    "subtitle": "Share this week's progress with your coach",
+    "unreadBadge": "{{count}} unread",
+    "tabs": {
+      "new": "New report",
+      "history": "History"
+    },
+    "basics": "Basics",
+    "weekOf": "Week of",
+    "cardioAdherence": "Cardio adherence",
+    "stars": {
+      "1": "Weak",
+      "2": "Fair",
+      "3": "Good",
+      "4": "Very good",
+      "5": "Excellent"
+    },
+    "diet": {
+      "title": "Diet",
+      "hungry": "Did you feel hungry during the week?",
+      "mentalComfort": "Did you eat for emotional comfort?",
+      "foodTooMuch": "Did you feel you ate more than you should?",
+      "wantSpecific": "Craving any specific food?",
+      "wantSpecificPh": "Example: chocolate, pizza...",
+      "deviation": "Any deviation from the diet?",
+      "deviationTimes": "Number of times",
+      "deviationDetails": "Details",
+      "deviationPh": "Briefly describe what happened..."
+    },
+    "training": {
+      "title": "Training",
+      "intensityOk": "Was training intensity appropriate?",
+      "shapeChange": "Notice improvement in body shape?",
+      "fitnessChange": "Notice improvement in fitness?",
+      "sleepEnough": "Did you get enough sleep?",
+      "sleepHours": "Approx. sleep hours per day",
+      "daysDeviation": "Deviated from scheduled training days?",
+      "deviationCount": "Number of days",
+      "deviationReason": "Reason",
+      "programNotes": "Program notes",
+      "programNotesPh": "Anything you want your coach to know..."
+    },
+    "measurements": {
+      "title": "Measurements",
+      "optionalHint": "Optional — weight and waist only for now",
+      "date": "Date",
+      "weight": "Weight (kg)",
+      "waist": "Waist (cm)"
+    },
+    "notify": {
+      "title": "Notifications",
+      "coach": "Notify coach",
+      "coachDesc": "Send an alert when this report is submitted"
+    },
+    "photos": {
+      "skipped": "Progress photos can be added later from your profile."
+    },
+    "submit": {
+      "cta": "Submit report",
+      "sending": "Submitting..."
+    },
+    "success": "Report submitted successfully!",
+    "errors": {
+      "required": "This field is required",
+      "unknown": "Something went wrong. Please try again."
+    },
+    "history": {
+      "loading": "Loading reports...",
+      "error": "Unable to load reports",
+      "empty": "No previous reports yet",
+      "weekOf": "Week",
+      "createdAt": "Submitted",
+      "noteRead": "Read",
+      "noteUnread": "New note",
+      "noNote": "No coach note yet",
+      "viewNote": "View note",
+      "noteTitle": "Coach note — Week {{week}}",
+      "markingRead": "Marking as read...",
+      "markReadError": "Could not mark note as read",
+      "page": "Page {{page}}",
+      "prev": "Previous",
+      "next": "Next"
+    }
+  },
+  "progressDeep": {
+    "title": "Progress",
+    "subtitle": "PR insights, sessions, and day detail",
+    "windowLabel": "Window",
+    "windowDays": "{{days}} days",
+    "exerciseLabel": "Focus exercise",
+    "noExercises": "No exercise suggestions yet. Keep logging sets.",
+    "exerciseDetail": "{{name}}",
+    "noDeltas": "No recent change data for this exercise.",
+    "sessionsTitle": "Recent sessions",
+    "emptySessions": "No sessions found",
+    "topSetsTitle": "Top sets",
+    "emptyTopSets": "No top sets yet",
+    "e1rmSeriesTitle": "e1RM series (weekly)",
+    "emptySeries": "No e1RM series yet",
+    "dayTitle": "Chosen day",
+    "dayDate": "Date (YYYY-MM-DD)",
+    "dayEmpty": "Enter a date to load day detail",
+    "dayNoSets": "No sets logged on this day",
+    "kpi": {
+      "adherence": "Adherence",
+      "sessions": "Sessions",
+      "volume": "Volume",
+      "prs": "Recent PRs",
+      "streak": "Streak {{days}} days",
+      "last": "Last: {{date}}",
+      "avgSession": "Avg/session {{value}}"
+    },
+    "delta": {
+      "weight": "Δ Weight",
+      "reps": "Δ Reps",
+      "e1rm": "Δ e1RM"
+    },
+    "day": {
+      "exercises": "Exercises",
+      "sets": "Sets",
+      "volume": "Volume",
+      "best": "Best {{w}} / {{r}} / e1RM {{e}}"
+    },
+    "errors": {
+      "loadUser": "Could not load your profile",
+      "loadProgress": "Failed to load progress"
+    }
+  },
+  "legal": {
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service"
+  },
+  "chatModeration": {
+    "report": "Report",
+    "block": "Block user",
+    "reportTitle": "Report content",
+    "reportBody": "Our team will review this conversation. False reports may lead to account action.",
+    "reportSpam": "Spam",
+    "reportAbuse": "Harassment or abuse",
+    "reportInappropriate": "Inappropriate content",
+    "reportOther": "Other",
+    "reportSuccess": "Thanks — your report was submitted.",
+    "reportFailed": "Could not submit report",
+    "blockTitle": "Block this user?",
+    "blockBody": "You will no longer see this conversation. You can contact support if you need it restored.",
+    "blockConfirm": "Block",
+    "blockSuccess": "User blocked",
+    "blockFailed": "Could not block user",
+    "cancel": "Cancel"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": false, // إيقاف strict mode بالكامل
+    "noImplicitAny": false, // عدم التحقق من any
+    "strictNullChecks": false, // عدم التحقق من null
+    "strictFunctionTypes": false, // عدم التحقق من أنواع الدوال
+    "strictPropertyInitialization": false,
+    "noImplicitThis": false,
+    "alwaysStrict": false,
+    "allowJs": true, // السماح بملفات JavaScript
+    "checkJs": false, // عدم التحقق من JavaScript
+    "paths": {
+      "@/*": ["./*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts", "app/(tabs)/_layout.jsx", "app/_layout.jsx", "app/(tabs)/index.jsx", "app/(tabs)/explore.jsx"]
+}
