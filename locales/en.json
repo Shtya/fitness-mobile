@@ -1522,10 +1522,14 @@
     },
     "measurements": {
       "title": "Measurements",
-      "optionalHint": "Optional — weight and waist only for now",
+      "optionalHint": "Fill in the measurements you have",
       "date": "Date",
       "weight": "Weight (kg)",
-      "waist": "Waist (cm)"
+      "waist": "Waist (cm)",
+      "chest": "Chest (cm)",
+      "hips": "Hips (cm)",
+      "arms": "Arms (cm)",
+      "thighs": "Thighs (cm)"
     },
     "notify": {
       "title": "Notifications",
@@ -1533,7 +1537,13 @@
       "coachDesc": "Send an alert when this report is submitted"
     },
     "photos": {
-      "skipped": "Progress photos can be added later from your profile."
+      "title": "Progress photos",
+      "front": "Front",
+      "back": "Back",
+      "right": "Right",
+      "left": "Left",
+      "remove": "Remove photo",
+      "permission": "Allow the app to use your photos from the phone settings."
     },
     "submit": {
       "cta": "Submit report",
@@ -1542,7 +1552,8 @@
     "success": "Report submitted successfully!",
     "errors": {
       "required": "This field is required",
-      "unknown": "Something went wrong. Please try again."
+      "unknown": "Something went wrong. Please try again.",
+      "missing": "Please answer: {{list}}"
     },
     "history": {
       "loading": "Loading reports...",

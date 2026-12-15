@@ -44,6 +44,7 @@ let _handlerSet = false;
 const _chatTapHandlers = new Set();
 const _calTapHandlers = new Set();
 const _remTapHandlers = new Set();
+const _reportTapHandlers = new Set();
 
 function isChatPushData(data = {}) {
   return data.type === 'chat_message' || data.type === 'chat' || !!data.conversationId;
@@ -158,6 +159,13 @@ const NotificationService = {
         } catch {}
       });
     }
+    if (String(data.type || '').startsWith('weekly_report')) {
+      _reportTapHandlers.forEach(cb => {
+        try {
+          cb(data);
+        } catch {}
+      });
+    }
     return data;
   },
 
@@ -189,6 +197,11 @@ const NotificationService = {
     if (typeof cb !== 'function') return () => {};
     _calTapHandlers.add(cb);
     return () => _calTapHandlers.delete(cb);
+  },
+  onWeeklyReportNotificationTap(cb) {
+    if (typeof cb !== 'function') return () => {};
+    _reportTapHandlers.add(cb);
+    return () => _reportTapHandlers.delete(cb);
   },
   onReminderNotificationTap(cb) {
     if (typeof cb !== 'function') return () => {};
@@ -616,6 +629,7 @@ const NotificationService = {
     _chatTapHandlers.clear();
     _calTapHandlers.clear();
     _remTapHandlers.clear();
+    _reportTapHandlers.clear();
   },
 };
 

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -33,7 +33,7 @@ import {
   RefreshCw,
   Bell,
   X,
-  Info,
+  Camera,
 } from 'lucide-react-native';
 import { useTranslation } from '../../helpers/i18n';
 import { COLORS, RADIUS, SPACING, getFont } from '../../helpers/theme';
@@ -41,6 +41,20 @@ import { neuRaisedStyle, NEU_BG, NEU_PAGE } from '../../helpers/NeuRaised';
 import { useHideFloatingBar } from '../../components/atoms/GlobalProvider.jsx';
 import CacheManager from '../../helpers/cacheManager';
 import apiClient from '../../helpers/apiClient';
+import {
+  FIELD_TEXT,
+  MEASURE_FIELDS,
+  cleanAnswers,
+  currentWeekStart,
+  customFields,
+  fieldOn,
+  fieldRequired,
+  isoDate,
+  missingRequired,
+  sectionOn,
+  toNumber,
+} from '../../helpers/weeklyReportForm';
+import { CustomQuestion, ReportPhotos, SectionStack, uploadReportPhotos } from './ReportExtras';
 
 const CACHE_TTL = 5 * 60 * 1000;
 const CONFIG_CACHE_KEY = 'weekly_report_config_v1';
@@ -56,28 +70,17 @@ const L = {
   muted: '#e2e8f0',
 };
 
+/** The server first; the saved copy only when it cannot be reached, so new questions and notes show at once. */
 async function withCache(key, fetcher, ttl = CACHE_TTL) {
-  const cached = await CacheManager.get(key);
-  if (cached.data != null && !cached.stale) return cached.data;
   try {
     const fresh = await fetcher();
     await CacheManager.set(key, fresh, ttl);
     return fresh;
   } catch (err) {
+    const cached = await CacheManager.get(key);
     if (cached.data != null) return cached.data;
     throw err;
   }
-}
-
-function mondayOfCurrentWeek() {
-  const d = new Date();
-  const day = d.getDay();
-  const diff = day === 0 ? -6 : 1 - day;
-  d.setDate(d.getDate() + diff);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${dd}`;
 }
 
 function yn(v) {
@@ -107,7 +110,7 @@ function emptyTraining() {
 }
 
 function emptyMeasurements() {
-  return { date: '', weight: '', waist: '' };
+  return { date: '', weight: '', waist: '', chest: '', hips: '', arms: '', thighs: '' };
 }
 
 async function getClientReportConfig() {
@@ -362,7 +365,8 @@ function RatingStars({ value, onChange, isRTL, fontMedium, t }) {
   );
 }
 
-export default function WeeklyReportScreen() {
+/** `request` ({ tab, id }) comes from a tapped notification: the tab to show and the report whose note to open. */
+export default function WeeklyReportScreen({ request }) {
   const { t, isRTL } = useTranslation();
   const fontBold = getFont('bold', isRTL);
   const fontMedium = getFont('medium', isRTL);
@@ -375,11 +379,13 @@ export default function WeeklyReportScreen() {
   const [configLoading, setConfigLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
 
-  const [weekOf, setWeekOf] = useState(mondayOfCurrentWeek());
+  const [weekOf, setWeekOf] = useState(currentWeekStart());
   const [diet, setDiet] = useState(emptyDiet);
   const [training, setTraining] = useState(emptyTraining);
   const [measurements, setMeasurements] = useState(emptyMeasurements);
   const [notifyCoach, setNotifyCoach] = useState(true);
+  const [answers, setAnswers] = useState({});
+  const [photoUris, setPhotoUris] = useState({});
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
@@ -398,16 +404,13 @@ export default function WeeklyReportScreen() {
   const [markingRead, setMarkingRead] = useState(false);
 
   const isSecEnabled = useCallback(
-    sectionKey => reportConfig?.sections?.[sectionKey]?.enabled ?? true,
+    sectionKey => sectionOn(reportConfig, sectionKey),
     [reportConfig],
   );
 
   const isFieldEnabled = useCallback(
-    (sectionKey, fieldKey) => {
-      if (!isSecEnabled(sectionKey)) return false;
-      return reportConfig?.sections?.[sectionKey]?.fields?.[fieldKey]?.enabled ?? true;
-    },
-    [reportConfig, isSecEnabled],
+    (sectionKey, fieldKey) => fieldOn(reportConfig, sectionKey, fieldKey),
+    [reportConfig],
   );
 
   const loadBootstrap = useCallback(async () => {
@@ -465,24 +468,39 @@ export default function WeeklyReportScreen() {
     setTraining(prev => ({ ...prev, [key]: value }));
   }, []);
 
-  const canSubmit = useMemo(() => {
-    if (!weekOf || !/^\d{4}-\d{2}-\d{2}$/.test(weekOf)) return false;
-    if (isFieldEnabled('training', 'cardioAdherence') && !(training.cardioAdherence >= 1 && training.cardioAdherence <= 5)) {
-      return false;
-    }
-    return true;
-  }, [weekOf, training.cardioAdherence, isFieldEnabled]);
+  const canSubmit = /^\d{4}-\d{2}-\d{2}$/.test(weekOf || '');
 
   const handleSubmit = useCallback(async () => {
     if (!canSubmit || submitting) return;
+    const missing = missingRequired(reportConfig, {
+      cardio: training.cardioAdherence,
+      wantSpecific: diet.wantSpecific,
+      sleepHours: training.sleep.hours,
+      programNotes: training.programNotes,
+      measurements,
+      photos: photoUris,
+      answers,
+    });
+    if (missing.length) {
+      const list = missing.map(m => (m.key ? t(FIELD_TEXT[m.key]) : m.label || '—')).join(isRTL ? '، ' : ', ');
+      setSubmitError(t('weeklyReport.errors.missing', { list }));
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      return;
+    }
     setSubmitting(true);
     setSubmitError('');
     setSubmitOk(false);
     try {
-      const hasMeasure =
-        measurements.date ||
-        measurements.weight ||
-        measurements.waist;
+      const sizes = Object.fromEntries(
+        MEASURE_FIELDS.map(k => [k, isFieldEnabled('measurements', k) ? toNumber(measurements[k]) : null]),
+      );
+      const measured = MEASURE_FIELDS.some(k => sizes[k] !== null)
+        ? { date: measurements.date || isoDate(new Date()), ...sizes }
+        : null;
+      const photos = await uploadReportPhotos(isSecEnabled('photos') ? photoUris : {}, {
+        takenAt: measured?.date,
+        weight: measured?.weight,
+      });
 
       const payload = {
         weekOf,
@@ -513,25 +531,24 @@ export default function WeeklyReportScreen() {
           programNotes: training.programNotes || '',
           cardioAdherence: Number(training.cardioAdherence) || 0,
         },
-        measurements: hasMeasure
-          ? {
-              date: measurements.date || weekOf,
-              weight: measurements.weight ? Number(measurements.weight) : null,
-              waist: measurements.waist ? Number(measurements.waist) : null,
-            }
-          : null,
-        photos: { front: null, back: null, left: null, right: null, extras: [] },
+        measurements: measured,
+        photos,
         notifyCoach: !!notifyCoach,
-        customAnswers: null,
+        customAnswers: cleanAnswers(reportConfig, answers),
+        locale: isRTL ? 'ar' : 'en',
       };
 
       await postWeeklyReport(payload);
+      // Also kept in the profile's measurement history, as on the web. The report already has them, so this never blocks it.
+      if (measured) apiClient.post('/profile/measurements', measured, { silentErrors: true }).catch(() => {});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSubmitOk(true);
       setDiet(emptyDiet());
       setTraining(emptyTraining());
       setMeasurements(emptyMeasurements());
-      setWeekOf(mondayOfCurrentWeek());
+      setAnswers({});
+      setPhotoUris({});
+      setWeekOf(currentWeekStart());
       setTimeout(() => setSubmitOk(false), 3500);
     } catch (e) {
       const msg =
@@ -543,7 +560,7 @@ export default function WeeklyReportScreen() {
     } finally {
       setSubmitting(false);
     }
-  }, [canSubmit, submitting, weekOf, diet, training, measurements, notifyCoach, t]);
+  }, [canSubmit, submitting, weekOf, diet, training, measurements, notifyCoach, answers, photoUris, reportConfig, isFieldEnabled, isSecEnabled, isRTL, t]);
 
   const openFeedback = useCallback(
     async report => {
@@ -571,6 +588,33 @@ export default function WeeklyReportScreen() {
 
   const rowDir = isRTL ? 'row-reverse' : 'row';
   const textAlign = isRTL ? 'right' : 'left';
+
+  useEffect(() => {
+    if (!request) return;
+    setTab(request.tab);
+    if (!request.id) return;
+    apiClient
+      .get(`/weekly-reports/${request.id}`)
+      .then(({ data }) => openFeedback(data))
+      .catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request]);
+
+  const common = { t, isRTL, fontMedium, fontRegular };
+  const asks = customFields(reportConfig);
+  const customsOf = section =>
+    asks
+      .filter(q => q.section === section)
+      .map(({ key, field }) => (
+        <CustomQuestion
+          key={key}
+          field={field}
+          value={answers[key]}
+          onChange={v => setAnswers(prev => ({ ...prev, [key]: v }))}
+          parts={QUESTION_PARTS}
+          common={common}
+        />
+      ));
 
   return (
     <SafeAreaView style={styles.safe} edges={[]}>
@@ -680,7 +724,7 @@ export default function WeeklyReportScreen() {
                   />
                   {isFieldEnabled('training', 'cardioAdherence') ? (
                     <View style={{ marginTop: SPACING[3] }}>
-                      <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required>
+                      <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'training', 'cardioAdherence')}>
                         {t('weeklyReport.cardioAdherence')}
                       </FieldLabel>
                       <RatingStars
@@ -694,8 +738,9 @@ export default function WeeklyReportScreen() {
                   ) : null}
                 </SectionCard>
 
+                <SectionStack config={reportConfig}>
                 {isSecEnabled('diet') ? (
-                  <SectionCard icon={Utensils} title={t('weeklyReport.diet.title')} isRTL={isRTL} fontBold={fontBold}>
+                  <SectionCard sectionId="diet" icon={Utensils} title={t('weeklyReport.diet.title')} isRTL={isRTL} fontBold={fontBold}>
                     {isFieldEnabled('diet', 'hungry') ? (
                       <SwitchRow
                         label={t('weeklyReport.diet.hungry')}
@@ -728,7 +773,7 @@ export default function WeeklyReportScreen() {
                     ) : null}
                     {isFieldEnabled('diet', 'wantSpecific') ? (
                       <View style={{ marginTop: SPACING[2] }}>
-                        <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
+                        <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'diet', 'wantSpecific')}>
                           {t('weeklyReport.diet.wantSpecific')}
                         </FieldLabel>
                         <NiceInput
@@ -792,11 +837,12 @@ export default function WeeklyReportScreen() {
                         ) : null}
                       </>
                     ) : null}
+                    {customsOf('diet')}
                   </SectionCard>
                 ) : null}
 
                 {isSecEnabled('training') ? (
-                  <SectionCard icon={Dumbbell} title={t('weeklyReport.training.title')} isRTL={isRTL} fontBold={fontBold}>
+                  <SectionCard sectionId="training" icon={Dumbbell} title={t('weeklyReport.training.title')} isRTL={isRTL} fontBold={fontBold}>
                     {isFieldEnabled('training', 'intensityOk') ? (
                       <SwitchRow
                         label={t('weeklyReport.training.intensityOk')}
@@ -827,8 +873,7 @@ export default function WeeklyReportScreen() {
                         fontRegular={fontRegular}
                       />
                     ) : null}
-                    {isFieldEnabled('training', 'sleep') || isFieldEnabled('training', 'sleepEnough') ? (
-                      <>
+                    {isFieldEnabled('training', 'sleepEnough') ? (
                         <SwitchRow
                           label={t('weeklyReport.training.sleepEnough')}
                           value={training.sleep.enough}
@@ -842,8 +887,10 @@ export default function WeeklyReportScreen() {
                           fontMedium={fontMedium}
                           fontRegular={fontRegular}
                         />
+                    ) : null}
+                    {isFieldEnabled('training', 'sleepHours') ? (
                         <View style={{ marginTop: SPACING[2] }}>
-                          <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
+                          <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'training', 'sleepHours')}>
                             {t('weeklyReport.training.sleepHours')}
                           </FieldLabel>
                           <NiceInput
@@ -859,7 +906,6 @@ export default function WeeklyReportScreen() {
                             fontRegular={fontRegular}
                           />
                         </View>
-                      </>
                     ) : null}
                     {isFieldEnabled('training', 'daysDeviation') ? (
                       <>
@@ -914,7 +960,7 @@ export default function WeeklyReportScreen() {
                     ) : null}
                     {isFieldEnabled('training', 'programNotes') ? (
                       <View style={{ marginTop: SPACING[2] }}>
-                        <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
+                        <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'training', 'programNotes')}>
                           {t('weeklyReport.training.programNotes')}
                         </FieldLabel>
                         <NiceInput
@@ -927,11 +973,12 @@ export default function WeeklyReportScreen() {
                         />
                       </View>
                     ) : null}
+                    {customsOf('training')}
                   </SectionCard>
                 ) : null}
 
                 {isSecEnabled('measurements') ? (
-                  <SectionCard icon={Ruler} title={t('weeklyReport.measurements.title')} isRTL={isRTL} fontBold={fontBold}>
+                  <SectionCard sectionId="measurements" icon={Ruler} title={t('weeklyReport.measurements.title')} isRTL={isRTL} fontBold={fontBold}>
                     <Text style={[styles.hint, { fontFamily: fontRegular, textAlign }]}>
                       {t('weeklyReport.measurements.optionalHint')}
                     </Text>
@@ -946,30 +993,39 @@ export default function WeeklyReportScreen() {
                       fontRegular={fontRegular}
                       autoCapitalize="none"
                     />
-                    <View style={{ height: SPACING[2] }} />
-                    <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
-                      {t('weeklyReport.measurements.weight')}
-                    </FieldLabel>
-                    <NiceInput
-                      value={measurements.weight}
-                      onChangeText={v => setMeasurements(prev => ({ ...prev, weight: v }))}
-                      keyboardType="decimal-pad"
-                      isRTL={isRTL}
-                      fontRegular={fontRegular}
-                    />
-                    <View style={{ height: SPACING[2] }} />
-                    <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
-                      {t('weeklyReport.measurements.waist')}
-                    </FieldLabel>
-                    <NiceInput
-                      value={measurements.waist}
-                      onChangeText={v => setMeasurements(prev => ({ ...prev, waist: v }))}
-                      keyboardType="decimal-pad"
-                      isRTL={isRTL}
-                      fontRegular={fontRegular}
-                    />
+                    {MEASURE_FIELDS.filter(k => isFieldEnabled('measurements', k)).map(k => (
+                      <View key={k} style={{ marginTop: SPACING[2] }}>
+                        <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'measurements', k)}>
+                          {t(`weeklyReport.measurements.${k}`)}
+                        </FieldLabel>
+                        <NiceInput
+                          value={measurements[k]}
+                          onChangeText={v => setMeasurements(prev => ({ ...prev, [k]: v }))}
+                          keyboardType="decimal-pad"
+                          isRTL={isRTL}
+                          fontRegular={fontRegular}
+                        />
+                      </View>
+                    ))}
+                    {customsOf('measurements')}
                   </SectionCard>
                 ) : null}
+
+                {isSecEnabled('photos') ? (
+                  <SectionCard sectionId="photos" icon={Camera} title={t('weeklyReport.photos.title')} isRTL={isRTL} fontBold={fontBold}>
+                    <ReportPhotos config={reportConfig} uris={photoUris} onChange={setPhotoUris} common={common} />
+                    {customsOf('photos')}
+                  </SectionCard>
+                ) : null}
+
+                {(reportConfig?.customGroups || [])
+                  .filter(g => asks.some(q => q.section === g.id))
+                  .map(g => (
+                    <SectionCard key={g.id} sectionId={g.id} icon={ClipboardList} title={g.label || '—'} isRTL={isRTL} fontBold={fontBold}>
+                      {customsOf(g.id)}
+                    </SectionCard>
+                  ))}
+                </SectionStack>
 
                 <SectionCard icon={Bell} title={t('weeklyReport.notify.title')} isRTL={isRTL} fontBold={fontBold}>
                   <SwitchRow
@@ -981,12 +1037,6 @@ export default function WeeklyReportScreen() {
                     fontMedium={fontMedium}
                     fontRegular={fontRegular}
                   />
-                  <View style={[styles.skipPhotos, { flexDirection: rowDir }]}>
-                    <Info size={14} color={L.textMuted} />
-                    <Text style={[styles.hint, { flex: 1, fontFamily: fontRegular, textAlign, marginTop: 0 }]}>
-                      {t('weeklyReport.photos.skipped')}
-                    </Text>
-                  </View>
                 </SectionCard>
 
                 {submitError ? (
@@ -1176,6 +1226,8 @@ export default function WeeklyReportScreen() {
   );
 }
 
+const QUESTION_PARTS = { SwitchRow, FieldLabel, NiceInput, RatingStars };
+
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: NEU_PAGE },
   headerTitle: { fontSize: 20, color: '#fff', lineHeight: 24, letterSpacing: -0.3 },
@@ -1280,7 +1332,6 @@ const styles = StyleSheet.create({
   },
   starsWrap: { padding: 12 },
   hint: { fontSize: 12, color: L.textMuted, marginBottom: SPACING[2], marginTop: 2 },
-  skipPhotos: { alignItems: 'flex-start', gap: 8, marginTop: SPACING[2] },
   alert: {
     alignItems: 'center',
     gap: 8,

@@ -20,6 +20,7 @@ import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useGlobal } from '../components/atoms/GlobalProvider.jsx';
 import CacheManager from '../helpers/cacheManager';
+import { reportTarget } from '../helpers/weeklyReportForm';
 import NotificationService from '../helpers/NotificationService';
 import { acquireChatSocket, releaseChatSocket } from '../helpers/chatSocket';
 import { sessionTeardown } from '../helpers/sessionTeardown';
@@ -1011,9 +1012,11 @@ function MainLayout() {
     setActiveTab('ChatSettings');
   }, []);
 
+  const [reportRequest, setReportRequest] = useState(null);
   const handleNotificationNavigate = useCallback(target => {
     if (!target?.screen || target.screen === 'Wallet') return;
     if (target.workspaceTab) setWorkspaceInitialTab(target.workspaceTab);
+    if (target.report) setReportRequest(target.report);
     setActiveTab(target.screen);
   }, []);
 
@@ -1085,6 +1088,8 @@ function MainLayout() {
       setActiveTab('MyReminders');
     });
 
+    const unsubReport = NotificationService.onWeeklyReportNotificationTap(data => handleNotificationNavigate(reportTarget(data)));
+
     // Cold-start tap arrives before listeners — consume after handlers register.
     NotificationService.consumeLastNotificationResponse().catch(() => {});
 
@@ -1092,8 +1097,9 @@ function MainLayout() {
       if (typeof unsubChat === 'function') unsubChat();
       if (typeof unsubCal === 'function') unsubCal();
       if (typeof unsubRem === 'function') unsubRem();
+      if (typeof unsubReport === 'function') unsubReport();
     };
-  }, []);
+  }, [handleNotificationNavigate]);
 
   const { unreadCount: inboxUnreadCount } = useNotificationsState();
 
@@ -1190,7 +1196,7 @@ function MainLayout() {
       case 'MyStats':
         return <StatsScreen />;
       case 'WeeklyReport':
-        return <WeeklyReportScreen />;
+        return <WeeklyReportScreen request={reportRequest} />;
       case 'MyRecipes':
         return <RecipesScreen />;
       case 'notifications':

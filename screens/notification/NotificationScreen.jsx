@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Reanimated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { Bell, Check, CheckCheck, MailOpen, RefreshCw, Sparkles, Settings, LayoutList, Mail } from 'lucide-react-native';
 import { useNotificationsState } from '../../context/NotificationContext';
+import { reportTarget } from '../../helpers/weeklyReportForm';
 import { useTranslation } from '../../helpers/i18n';
 import { COLORS, getFont, SPACING, RADIUS } from '../../helpers/theme';
 import { neuRaisedStyle, neuInsetStyle, NEU_BG, NEU_PAGE } from '../../helpers/NeuRaised';
@@ -146,6 +147,8 @@ function resolveNotificationTarget(item) {
   const data = item?.data || {};
   const type = String(item?.type || data?.type || '').toLowerCase();
 
+  const weeklyReport = reportTarget(data);
+  if (weeklyReport) return weeklyReport;
   if (data.conversationId || type.includes('chat') || type === 'message') {
     return { screen: 'Chat', conversationId: data.conversationId };
   }
