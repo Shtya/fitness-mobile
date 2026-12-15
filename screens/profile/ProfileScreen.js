@@ -8,7 +8,7 @@ import * as ImagePicker from 'expo-image-picker';
 import NetInfo from '@react-native-community/netinfo';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { User, Dumbbell, Scale, Ruler, Camera, Image as ImageIcon, Upload, Clock, X, ImagePlus, Trash2, Edit3, Save, Flame, User2, Apple, TrendingUp, Calendar, Trophy, Target, Zap, Heart, Award, Plus, CheckCircle, WifiOff, RefreshCw, Sparkles, Activity, ChevronRight, Info, Star, AlignLeft, PersonStanding, Bike, Beef, Droplets, Shield, FileText } from 'lucide-react-native';
+import { User, Dumbbell, Scale, Ruler, Camera, Image as ImageIcon, Upload, X, ImagePlus, Trash2, Edit3, Save, Flame, User2, Apple, TrendingUp, Calendar, Trophy, Target, Zap, Heart, Award, Plus, CheckCircle, WifiOff, RefreshCw, Sparkles, Activity, ChevronRight, Info, Star, AlignLeft, PersonStanding, Bike, Beef, Droplets, Shield, FileText } from 'lucide-react-native';
 import { useTranslation } from '../../helpers/i18n';
 import { COLORS, RADIUS, SPACING, getFont } from '../../helpers/theme';
 import { neuRaisedStyle, neuInsetStyle, NEU_BG, NEU_PAGE } from '../../helpers/NeuRaised';
@@ -906,91 +906,6 @@ function PersonalInfoCard({ user }) {
             </View>
           </View>
         ) : null}
-      </View>
-    </Animated.View>
-  );
-}
-
-// ─── Subscription Card ─────────────────────────────────────────────────────────
-
-function SubscriptionCard({ user }) {
-  const { t, isRTL } = useTranslation();
-
-  const daysLeft = end => {
-    if (!end) return null;
-    return Math.ceil((new Date(end + 'T23:59:59').getTime() - Date.now()) / 86400000);
-  };
-
-  const leftDaysVal = daysLeft(user?.subscriptionEnd);
-  const isExpiringSoon = leftDaysVal != null && leftDaysVal > 0 && leftDaysVal <= 7;
-  const isExpired = leftDaysVal != null && leftDaysVal <= 0;
-
-  const statusColor = isExpired ? '#ef4444' : isExpiringSoon ? '#f59e0b' : '#10b981';
-  const statusBg = isExpired ? '#fef2f2' : isExpiringSoon ? '#fffbeb' : '#f0fdf4';
-  const statusBorder = isExpired ? '#fecaca' : isExpiringSoon ? '#fef3c7' : '#bbf7d0';
-  const statusLabel = isExpired ? t('profile.subscription.expired') : leftDaysVal == null ? t('profile.subscription.noEnd') : t('profile.subscription.daysLeft', { count: leftDaysVal });
-
-  return (
-    <Animated.View style={softCardShell}>
-      <SoftCardHeader icon={Calendar} title={t('profile.subscription.title')} subtitle={t('profile.subscription.subtitle')} accent={statusColor} />
-
-      <View style={{ padding: SPACING[4], paddingTop: SPACING[2], gap: SPACING[3] }}>
-        {/* date pills */}
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10 }}>
-          {user?.subscriptionStart ? (
-            <View
-              style={{
-                flex: 1,
-                backgroundColor: '#f8fafc',
-                borderRadius: RADIUS.lg,
-                padding: SPACING[3],
-                borderWidth: 1,
-                borderColor: '#f1f5f9',
-                gap: 4,
-              }}>
-              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 5 }}>
-                <Calendar size={11} color='#94a3b8' />
-                <Text style={{ fontSize: 10, fontFamily: getFont('medium', isRTL), color: '#94a3b8', textAlign: isRTL ? 'right' : 'left' }}>{t('profile.subscription.start')}</Text>
-              </View>
-              <Text style={{ fontSize: 14, fontFamily: getFont('bold', isRTL), color: '#1e293b', textAlign: isRTL ? 'right' : 'left' }}>{user.subscriptionStart}</Text>
-            </View>
-          ) : null}
-          {user?.subscriptionEnd ? (
-            <View
-              style={{
-                flex: 1,
-                backgroundColor: '#f8fafc',
-                borderRadius: RADIUS.lg,
-                padding: SPACING[3],
-                borderWidth: 1,
-                borderColor: '#f1f5f9',
-                gap: 4,
-              }}>
-              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 5 }}>
-                <Calendar size={11} color='#94a3b8' />
-                <Text style={{ fontSize: 10, fontFamily: getFont('medium', isRTL), color: '#94a3b8', textAlign: isRTL ? 'right' : 'left' }}>{t('profile.subscription.end')}</Text>
-              </View>
-              <Text style={{ fontSize: 14, fontFamily: getFont('bold', isRTL), color: '#1e293b', textAlign: isRTL ? 'right' : 'left' }}>{user.subscriptionEnd}</Text>
-            </View>
-          ) : null}
-        </View>
-
-        {/* status bar */}
-        <View
-          style={{
-            flexDirection: isRTL ? 'row-reverse' : 'row',
-            alignItems: 'center',
-            gap: SPACING[2],
-            backgroundColor: statusBg,
-            borderRadius: RADIUS.md,
-            paddingHorizontal: SPACING[3],
-            paddingVertical: 10,
-            borderWidth: 1,
-            borderColor: statusBorder,
-          }}>
-          <Clock size={13} color={statusColor} />
-          <Text style={{ fontSize: 13, fontFamily: getFont('bold', isRTL), color: statusColor, flex: 1, textAlign: isRTL ? 'right' : 'left' }}>{statusLabel}</Text>
-        </View>
       </View>
     </Animated.View>
   );
@@ -2185,7 +2100,6 @@ export default function ProfileScreen() {
             <Animated.View entering={FadeInDown.duration(350)} style={{ gap: SPACING[4] }}>
               <NutritionGoalsCard user={user} />
               <PersonalInfoCard user={user} />
-              <SubscriptionCard user={user} />
               <WeightTrendChart data={measurements} />
             </Animated.View>
           )}

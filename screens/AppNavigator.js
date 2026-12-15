@@ -29,7 +29,7 @@ import { SPACING, getFont } from '../helpers/theme';
 import { NeuRaised, NEU_BG, NEU_DARK, NEU_PAGE } from '../helpers/NeuRaised';
 import { useTenantTheme, withAlpha } from '../context/TenantThemeContext';
 import { useTranslation } from '../helpers/i18n';
-import { Menu, X, BarChart2, ChefHat, Bell, UserCircle, LogOut, Dumbbell, MessageCircle, CalendarDays, UtensilsCrossed, Wallet, Mail, Globe, ClipboardList, Settings, Calculator } from 'lucide-react-native';
+import { Menu, X, BarChart2, ChefHat, Bell, UserCircle, LogOut, Dumbbell, MessageCircle, CalendarDays, UtensilsCrossed, Mail, Globe, ClipboardList, Settings, Calculator } from 'lucide-react-native';
  
 import MyWorkoutsScreen from './workouts/MyWorkoutsScreen';
 import MyNutritionScreen from './nutrition/MyNutritionScreen';
@@ -37,7 +37,6 @@ import ChatScreen from './chat/ChatScreen';
 import CalculatorScreen from './calculator/CalorieCalculatorScreen';
 import RecipesScreen from './recipes/RecipesScreen';
 import StatsScreen from './dashboard/StatsScreen';
-import MoneyScreen from './money/MoneyScreen';
 import NotificationSettingsScreen from './notification/NotificationSettingsScreen.jsx';
 import ProfileScreen from './profile/ProfileScreen';
 import WeeklyReportScreen from './report/WeeklyReportScreen.jsx';
@@ -101,7 +100,6 @@ function getRadialItems(t, b) {
     { key: 'MyStats', Icon: BarChart2, label: t('nav.myStats'), tint: b.primary },
     { key: 'WeeklyReport', Icon: ClipboardList, label: t('nav.weeklyReport'), tint: b.primaryDark },
     { key: 'MyRecipes', Icon: ChefHat, label: t('nav.recipes'), tint: b.warning },
-    { key: 'Wallet', Icon: Wallet, label: t('nav.wallet'), tint: b.success },
     { key: 'MyReminders', Icon: Bell, label: t('nav.reminders'), tint: b.warning },
   ];
   const step = 360 / items.length;
@@ -1014,7 +1012,7 @@ function MainLayout() {
   }, []);
 
   const handleNotificationNavigate = useCallback(target => {
-    if (!target?.screen) return;
+    if (!target?.screen || target.screen === 'Wallet') return;
     if (target.workspaceTab) setWorkspaceInitialTab(target.workspaceTab);
     setActiveTab(target.screen);
   }, []);
@@ -1128,7 +1126,6 @@ function MainLayout() {
       'MyStats',
       'WeeklyReport',
       'MyRecipes',
-      'Wallet',
       'notifications',
       'MyProfile',
       'ChatSettings',
@@ -1196,8 +1193,6 @@ function MainLayout() {
         return <WeeklyReportScreen />;
       case 'MyRecipes':
         return <RecipesScreen />;
-      case 'Wallet':
-        return <MoneyScreen />;
       case 'notifications':
         return (
           <NotificationScreen

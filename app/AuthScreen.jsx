@@ -174,35 +174,34 @@ function StatCard({ icon: Icon, value, label, isRTL }) {
 			<Icon size={18} color='#BFE0FF' strokeWidth={2.2} style={{ marginBottom: 8 }} />
 			<Text
 				style={[
-					getFontObject('800', isRTL),
+					getFontObject('700', isRTL),
 					{
-						fontSize: 20,
+						fontSize: 13,
 						color: '#fff',
-						lineHeight: 24,
-						letterSpacing: -0.3,
+						lineHeight: 18,
 						textAlign: 'center',
 					},
 				]}
-				numberOfLines={1}
-				adjustsFontSizeToFit
-				minimumFontScale={0.75}>
-				{value}
-			</Text>
-			<Text
-				style={[
-					getFontObject('600', isRTL),
-					{
-						fontSize: 11,
-						color: '#C8DBFF',
-						marginTop: 4,
-						textAlign: 'center',
-					},
-				]}
-				numberOfLines={1}
+				numberOfLines={2}
 				adjustsFontSizeToFit
 				minimumFontScale={0.8}>
-				{label}
+				{value}
 			</Text>
+			{label ? (
+				<Text
+					style={[
+						getFontObject('600', isRTL),
+						{
+							fontSize: 11,
+							color: '#C8DBFF',
+							marginTop: 4,
+							textAlign: 'center',
+						},
+					]}
+					numberOfLines={2}>
+					{label}
+				</Text>
+			) : null}
 		</View>
 	);
 }
@@ -466,9 +465,9 @@ function TopPanel({ isRTL, t, insets, appName = 'So7baFit', logoUri = null, onBa
 						gap: 12,
 						marginTop: 8,
 					}}>
-					<StatCard icon={Users} value='+100' label={t('auth.hero.clients')} isRTL={isRTL} />
-					<StatCard icon={Apple} value='+50' label={t('auth.hero.nutritionPrograms')} isRTL={isRTL} />
-					<StatCard icon={Dumbbell} value='+35' label={t('auth.hero.exercisePrograms')} isRTL={isRTL} />
+					<StatCard icon={Dumbbell} value={t('auth.pill.personalized')} isRTL={isRTL} />
+					<StatCard icon={Apple} value={t('auth.pill.tracking')} isRTL={isRTL} />
+					<StatCard icon={Users} value={t('auth.pill.coaching')} isRTL={isRTL} />
 				</View>
 			</View>
 		</View>

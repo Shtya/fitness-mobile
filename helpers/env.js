@@ -45,9 +45,12 @@ const ENV = {
   IS_DEV: __DEV__,
   EXPO_PROJECT_ID: '6cda3b8a-aae9-4927-afec-8cd6e7ead825',
   DEV_HOST,
-  BASE_URL: __DEV__ ? `${DEV_API_ROOT}/api/v1` : `${PROD_API_ROOT}/api/v1`,
-  API_ROOT: __DEV__ ? DEV_API_ROOT : PROD_API_ROOT,
-  BASE_IMG_URL: __DEV__ ? DEV_API_ROOT : PROD_API_ROOT,
+  BASE_URL: `${PROD_API_ROOT}/api/v1`,
+API_ROOT: PROD_API_ROOT,
+BASE_IMG_URL: PROD_API_ROOT,
+  // BASE_URL: __DEV__ ? `${DEV_API_ROOT}/api/v1` : `${PROD_API_ROOT}/api/v1`,
+  // API_ROOT: __DEV__ ? DEV_API_ROOT : PROD_API_ROOT,
+  // BASE_IMG_URL: __DEV__ ? DEV_API_ROOT : PROD_API_ROOT,
   SENTRY_DSN: '',
 };
 
