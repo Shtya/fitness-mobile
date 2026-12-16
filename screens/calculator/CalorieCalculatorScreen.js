@@ -1,1829 +1,699 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal, FlatList, Animated, StyleSheet, Platform, Pressable, Dimensions } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LinearGradient } from 'expo-linear-gradient';
+// screens/calculator/CalorieCalculatorScreen.js
+//
+// Calorie calculator: body data → daily calories and macros, a meal built from the food list,
+// and saved calculations (the website's "Save calculation"). The numbers come from
+// helpers/calorieEngine.js, the same steps as the website. The form and the meal are kept on the
+// phone; a save waits on the phone until the server has it.
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
+import Reanimated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
-import Reanimated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
-import { Flame, Target, Zap, User, Dumbbell, ChevronDown, Search, X, Plus, Minus, Trash2, RefreshCw, Calculator, UtensilsCrossed, CheckCircle2, TrendingUp, Info, BarChart3, Leaf, Scale, BookOpen, SlidersHorizontal } from 'lucide-react-native';
+import {
+  Bookmark, BookmarkCheck, Calculator, ChevronDown, CloudOff, Dumbbell, Flame, History, Info, Minus, Plus, RefreshCw,
+  Scale, Search, Target, Trash2, User, UtensilsCrossed, X, Zap,
+} from 'lucide-react-native';
 
-import { useTranslation } from '../../helpers/i18n';
-import { COLORS, RADIUS, SPACING, getFont } from '../../helpers/theme';
-import { neuRaisedStyle, neuInsetStyle, NEU_BG, NEU_PAGE } from '../../helpers/NeuRaised';
-import { useHideFloatingBar } from '../../components/atoms/GlobalProvider.jsx';
-import { DayTabs } from '../../components/atoms/DayTabs';
+import { useTranslation, spoken } from '../../helpers/i18n';
+import { useBarSpace } from '../../helpers/barSpace';
+import { RADIUS, SPACING, UI, getFont } from '../../helpers/theme';
+import { NEU_PAGE, Soft, SoftButton, softStyle } from '../../helpers/NeuRaised';
+import { formatDate, parseNumber } from '../../helpers/format';
+import UserStorage from '../../helpers/userStorage';
 import { DEFAULT_FOODS } from '../../helpers/FoodCalorieDB.js';
+import { ACTIVITY_IDS, GOAL_IDS, calculate, foodTotals, mealTotals, profileOfSaved, profileProblems, round, savedCalculationBody, searchFoods } from '../../helpers/calorieEngine';
+import { calorieStore, discardSave, isRefusedSave, isWaiting, saveCalculation, useCalculations } from '../../helpers/calcStore';
+import ScreenHeader, { HeaderButton } from '../../components/atoms/ScreenHeader';
+import { HeaderTabs } from '../../components/atoms/HeaderTabs';
+import { Card, Chips, FieldLabel, SoftAction } from '../../components/atoms/SoftControls';
+import SoftInput from '../../components/atoms/SoftInput';
+import SoftSheet from '../../components/atoms/SoftSheet';
+import StateView from '../../components/atoms/StateView';
+import SyncLine, { syncOf } from '../../components/atoms/SyncLine';
+import { useChoiceSheet } from '../../components/atoms/ChoiceSheet';
+import { Alert } from '../../components/atoms/SoftAlert';
+import { useUnits } from '../nutrition/MealCard';
+import { useUser } from '../workouts/useUser';
 
-const { height: SCREEN_H } = Dimensions.get('window');
+// The same keys as before, so what a client already typed is still there.
+const KEYS = { profile: 'dailycal_profile_v4', meal: 'dailycal_meal_v3' };
+const EMPTY_PROFILE = { sex: 'male', age: '', height: '', weight: '', bodyFat: '', activity: '', goal: '' };
 
-const softCardShell = {
-  ...neuRaisedStyle(NEU_BG, 0.95, RADIUS['2xl']),
-  overflow: 'hidden',
-};
+const ACTIVITY_KEYS = { '1.2': 'sedentary', '1.375': 'light', '1.55': 'moderate', '1.725': 'active', '1.9': 'athlete' };
+const GOAL_KEYS = { '-20': 'cut20', '-10': 'cut10', 0: 'keep', '+10': 'bulk10', '+20': 'bulk20' };
+const FOOD_BY_ID = new Map(DEFAULT_FOODS.map(f => [f.id, f]));
+const findFood = id => FOOD_BY_ID.get(id);
 
-/** Soft section header — flat tinted icon, no primary color bar. */
-function SoftCardHeader({ icon: Icon, title, subtitle, accent = COLORS.primary[600], isRTL, fontBold }) {
+/** Macro colors: categories, the same on every brand. */
+const macroColor = () => ({ p: UI.primary, c: UI.warning, f: UI.catPink, kcal: UI.catOrange, fiber: UI.success });
+
+function useLabels() {
+  const { t, isRTL } = useTranslation();
+  const units = useUnits();
+  return useMemo(
+    () => ({
+      activity: id => (ACTIVITY_KEYS[id] ? t(`Calculator.activities.${ACTIVITY_KEYS[id]}`) : ''),
+      goal: id => (GOAL_KEYS[id] ? t(`Calculator.goals.${GOAL_KEYS[id]}`) : ''),
+      unit: food => (food?.unit === 'piece' ? units.count : food?.unit === 'ml' ? units.ml : units.g),
+      food: food => (isRTL ? food.name || food.name_en : food.name_en || food.name),
+    }),
+    [t, isRTL, units],
+  );
+}
+
+// ── Small parts ─────────────────────────────────────────────────────────────
+
+/** A number field pressed into the card, with its unit inside. */
+const NumberField = memo(function NumberField({ label, value, onChangeText, unit, error }) {
+  const { isRTL } = useTranslation();
   return (
-    <View
-      style={{
-        paddingHorizontal: SPACING[4],
-        paddingTop: SPACING[4],
-        paddingBottom: SPACING[2],
-        flexDirection: isRTL ? 'row-reverse' : 'row',
-        alignItems: 'center',
-        gap: SPACING[3],
-      }}>
-      <View
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: RADIUS.lg,
-          backgroundColor: `${accent}14`,
-          borderWidth: 1,
-          borderColor: `${accent}28`,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}>
-        <Icon size={18} color={accent} strokeWidth={2} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 15, fontFamily: fontBold, color: '#0f172a', textAlign: isRTL ? 'right' : 'left' }}>{title}</Text>
-        {subtitle ? <Text style={{ fontSize: 12, color: '#94a3b8', textAlign: isRTL ? 'right' : 'left', marginTop: 1 }}>{subtitle}</Text> : null}
-      </View>
+    <SoftInput
+      style={{ flex: 1 }}
+      label={label}
+      value={value}
+      onChangeText={onChangeText}
+      keyboardType='decimal-pad'
+      inputMode='decimal'
+      placeholder='—'
+      maxLength={6}
+      error={error ? ' ' : undefined}
+      inputStyle={{ textAlign: 'center', fontFamily: getFont('bold', isRTL), fontSize: 16 }}
+      after={unit ? <Text style={{ fontSize: 12, lineHeight: 20, color: UI.textMuted, fontFamily: getFont('medium', isRTL) }}>{unit}</Text> : null}
+    />
+  );
+});
+
+/** A choice that opens a list: pressed into the card like a field. */
+function SelectField({ label, icon: Icon, value, placeholder, onPress, error }) {
+  const { isRTL } = useTranslation();
+  const row = isRTL ? 'row-reverse' : 'row';
+  return (
+    <View>
+      <Text style={{ fontSize: 12.5, lineHeight: 20, marginBottom: 6, fontFamily: getFont('semiBold', isRTL), color: UI.textSub, textAlign: isRTL ? 'right' : 'left' }}>{label}</Text>
+      <Pressable
+        accessibilityRole='button'
+        accessibilityLabel={`${label}: ${value || placeholder}`}
+        onPress={() => {
+          Haptics.selectionAsync();
+          onPress();
+        }}
+        style={({ pressed }) => [
+          softStyle(false, { size: 'sm', radius: RADIUS.field }),
+          { flexDirection: row, alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: 14, borderWidth: 1.5, borderColor: error ? UI.danger : 'transparent', opacity: pressed ? 0.8 : 1 },
+        ]}>
+        <Icon size={17} color={value ? UI.primaryInk : UI.textMuted} strokeWidth={2.1} />
+        <Text numberOfLines={2} style={{ flex: 1, fontSize: 14, lineHeight: 22, fontFamily: getFont(value ? 'semiBold' : 'medium', isRTL), color: value ? UI.text : UI.textMuted, textAlign: isRTL ? 'right' : 'left' }}>
+          {value || placeholder}
+        </Text>
+        <ChevronDown size={17} color={UI.textMuted} strokeWidth={2.1} />
+      </Pressable>
     </View>
   );
 }
 
-const LS = {
-  PROFILE: 'dailycal_profile_v4',
-  MEAL: 'dailycal_meal_v3',
-};
-
-const ACTIVITY = [
-  { id: '1.2', ar: 'خامل / بدون تمرين', en: 'Sedentary (No Exercise)' },
-  { id: '1.375', ar: 'نشاط خفيف + تمرين بسيط', en: 'Light Activity + Light Training' },
-  { id: '1.55', ar: 'نشاط متوسط + تمرين منتظم', en: 'Moderate Activity + Regular Training' },
-  { id: '1.725', ar: 'نشاط عالي + تمرين يومي', en: 'High Activity + Daily Training' },
-  { id: '1.9', ar: 'نشاط شديد + رياضي/مجهود عالي', en: 'Very High Activity / Athlete' },
-];
-
-const GOALS = [
-  { id: '-20', ar: 'خفض قوي  −20%', en: 'Aggressive Cut −20%' },
-  { id: '-10', ar: 'خفض خفيف −10%', en: 'Light Cut −10%' },
-  { id: '0', ar: 'ثبات 0%', en: 'Maintenance 0%' },
-  { id: '+10', ar: 'زيادة خفيفة +10%', en: 'Lean Bulk +10%' },
-  { id: '+20', ar: 'زيادة قوية +20%', en: 'Aggressive Bulk +20%' },
-];
-
-/* ─── helpers ─── */
-const toNum = (v, d = 0) => {
-  if (v === '' || v == null) return d;
-  const n = Number(v);
-  return Number.isFinite(n) ? n : d;
-};
-const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
-const round = (n, p = 0) => {
-  const k = 10 ** p;
-  return Math.round(n * k) / k;
-};
-
-function bmrMifflin({ sex, weightKg, heightCm, age }) {
-  if (!sex || !weightKg || !heightCm || !age) return 0;
-  const s = sex === 'male' ? 5 : -161;
-  return 10 * weightKg + 6.25 * heightCm - 5 * age + s;
-}
-function goalKgPerMonth(tdee, goalStr) {
-  const pct = parseFloat(goalStr || '0') / 100;
-  if (!tdee || !pct) return 0;
-  return (tdee * pct * 30) / 7700;
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
-   SkeletonPulse
-════════════════════════════════════════════════════════════════════════════ */
-function SkeletonPulse({ width, height, borderRadius = RADIUS.md }) {
-  const anim = useRef(new Animated.Value(0.4)).current;
-  useEffect(() => {
-    Animated.loop(Animated.sequence([Animated.timing(anim, { toValue: 1, duration: 900, useNativeDriver: true }), Animated.timing(anim, { toValue: 0.4, duration: 900, useNativeDriver: true })])).start();
-  }, []);
-  return <Animated.View style={{ width, height, borderRadius, backgroundColor: '#e2e8f0', opacity: anim }} />;
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
-   StatCard  — same glassmorphism pattern as RecipesScreen
-════════════════════════════════════════════════════════════════════════════ */
-function StatCard({ label, value, Icon, color, fontBold, fontBlack, delay = 0 }) {
+/** A number in a well, with its label under it. */
+function Tile({ value, label, color, icon: Icon }) {
+  const { isRTL } = useTranslation();
   return (
-    <Reanimated.View entering={FadeInDown.delay(delay).duration(380).springify()} style={S.statCard}>
-      <View style={S.statCardAccent}>
-        <LinearGradient colors={[COLORS.gradient.from, '#0284c7', COLORS.gradient.to]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
-      </View>
-      <View style={S.statCardBody}>
-        <View style={S.statIconWrap}>
-          <Icon size={13} color='#fff' strokeWidth={2} />
+    <Soft up={false} size='sm' radius={RADIUS.lg} style={{ flex: 1, minWidth: 0, paddingVertical: 12, paddingHorizontal: 6, alignItems: 'center', gap: 3 }}>
+      {Icon ? <Icon size={15} color={color} strokeWidth={2.2} /> : <View style={{ width: 18, height: 4, borderRadius: RADIUS.full, backgroundColor: color }} />}
+      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 15, lineHeight: 24, fontFamily: getFont('black', isRTL), color: UI.text }}>
+        {value}
+      </Text>
+      <Text numberOfLines={1} style={{ fontSize: 11, lineHeight: 17, fontFamily: getFont('medium', isRTL), color: UI.textSub }}>
+        {label}
+      </Text>
+    </Soft>
+  );
+}
+
+/** Where the calories come from: protein, carbs and fat side by side. */
+function MacroSplit({ p, c, f }) {
+  const { isRTL } = useTranslation();
+  const kcal = { p: p * 4, c: c * 4, f: f * 9 };
+  const total = kcal.p + kcal.c + kcal.f;
+  if (!total) return null;
+  const colors = macroColor();
+  const parts = ['p', 'c', 'f'].map(k => [k, kcal[k] / total]);
+  return (
+    <View style={[softStyle(false, { size: 'sm', radius: RADIUS.full }), { flexDirection: isRTL ? 'row-reverse' : 'row', height: 12, overflow: 'hidden', padding: 2, gap: 2 }]}>
+      {parts.map(([k, share]) => (share > 0 ? <View key={k} style={{ flex: share, borderRadius: RADIUS.full, backgroundColor: colors[k] }} /> : null))}
+    </View>
+  );
+}
+
+function Note({ icon: Icon, color, children }) {
+  const { isRTL } = useTranslation();
+  return (
+    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, alignItems: 'flex-start' }}>
+      <Icon size={14} color={color} strokeWidth={2.2} style={{ marginTop: 3 }} />
+      <Text style={{ flex: 1, fontSize: 12, lineHeight: 19, fontFamily: getFont('medium', isRTL), color: UI.textSub, textAlign: isRTL ? 'right' : 'left' }}>{children}</Text>
+    </View>
+  );
+}
+
+// ── Body data and result ────────────────────────────────────────────────────
+
+function Result({ result, onSave, saved }) {
+  const { t, isRTL } = useTranslation();
+  const units = useUnits();
+  const colors = macroColor();
+  const row = isRTL ? 'row-reverse' : 'row';
+  const g = units.g;
+  const goalLine = result.kgPerMonth ? t('Calculator.perMonth', { kg: round(Math.abs(result.kgPerMonth), 1) }) : t('Calculator.steady');
+  return (
+    <Reanimated.View entering={FadeInDown.duration(320)} layout={LinearTransition}>
+      <Card title={t('Calculator.resultTitle')} hint={t('Calculator.resultHint')}>
+        <Soft up={false} size='md' radius={RADIUS.xl} style={{ paddingVertical: 18, paddingHorizontal: 16, flexDirection: row, alignItems: 'center', gap: 14 }}>
+          <Soft on='brand' size='sm' radius={RADIUS.lg} style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <Flame size={22} color={UI.onPrimary} strokeWidth={2.2} />
+          </Soft>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={{ fontSize: 12.5, lineHeight: 20, fontFamily: getFont('semiBold', isRTL), color: UI.textSub, textAlign: isRTL ? 'right' : 'left' }}>{t('Calculator.dailyTarget')}</Text>
+            <Text style={{ fontSize: 12, lineHeight: 19, fontFamily: getFont('medium', isRTL), color: UI.textMuted, textAlign: isRTL ? 'right' : 'left' }}>{goalLine}</Text>
+          </View>
+          <View style={{ alignItems: 'center' }}>
+            <Text accessibilityLabel={`${Math.round(result.calories)} ${t('Calculator.kcal')}`} style={{ fontSize: 32, lineHeight: 40, fontFamily: getFont('black', isRTL), color: UI.primaryInk }}>
+              {Math.round(result.calories)}
+            </Text>
+            <Text style={{ fontSize: 11, lineHeight: 16, fontFamily: getFont('semiBold', isRTL), color: UI.textSub }}>
+              {t('Calculator.kcal')} / {t('Calculator.day')}
+            </Text>
+          </View>
+        </Soft>
+
+        <View style={{ flexDirection: row, gap: 10, marginTop: 16 }}>
+          <Tile value={`${Math.round(result.protein)} ${g}`} label={t('Calculator.protein')} color={colors.p} />
+          <Tile value={`${Math.round(result.carbs)} ${g}`} label={t('Calculator.carbs')} color={colors.c} />
+          <Tile value={`${Math.round(result.fat)} ${g}`} label={t('Calculator.fat')} color={colors.f} />
+          <Tile value={`${Math.round(result.fiber)} ${g}`} label={t('Calculator.fiber')} color={colors.fiber} />
         </View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4, marginTop: 6 }}>
-          <Text style={[S.statValue, { fontFamily: fontBlack }]} numberOfLines={1}>
-            {value ?? 0}
-          </Text>
-          <Text style={[S.statLabelSmall, { fontFamily: fontBold }]} numberOfLines={1}>
-            {label}
-          </Text>
+        <View style={{ marginTop: 14 }}>
+          <MacroSplit p={result.protein} c={result.carbs} f={result.fat} />
         </View>
-      </View>
-      <View style={S.statCardBottom}>
-        <LinearGradient colors={['transparent', 'rgba(255,255,255,0.08)', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
-      </View>
+
+        <View style={{ flexDirection: row, gap: 10, marginTop: 16 }}>
+          <Tile icon={Flame} value={Math.round(result.bmr)} label={t('Calculator.bmr')} color={colors.kcal} />
+          <Tile icon={Zap} value={Math.round(result.tdee)} label={t('Calculator.tdee')} color={UI.catPurple} />
+          {result.bodyFat > 0 ? <Tile icon={Scale} value={`${round(result.lean, 1)} ${t('common.kg')}`} label={t('Calculator.leanMass')} color={UI.success} /> : null}
+        </View>
+
+        <View style={{ gap: 10, marginTop: 16 }}>
+          {result.bodyFat > 0 ? null : <Note icon={Info} color={UI.warningInk}>{t('Calculator.tip')}</Note>}
+          <Note icon={Info} color={UI.textMuted}>{t('Calculator.disclaimer')}</Note>
+        </View>
+
+        <SoftAction
+          quiet
+          icon={saved ? BookmarkCheck : Bookmark}
+          label={saved ? t('Calculator.saved') : t('Calculator.save')}
+          disabled={saved}
+          onPress={onSave}
+          style={{ marginTop: 16 }}
+        />
+      </Card>
     </Reanimated.View>
   );
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   MacroBar
-════════════════════════════════════════════════════════════════════════════ */
-function MacroBar({ protein, carbs, fat }) {
-  const total = protein + carbs + fat || 1;
-  const pC = Math.round((carbs / total) * 100);
-  const pP = Math.round((protein / total) * 100);
-  const pF = Math.max(0, 100 - pC - pP);
+// ── Meal ────────────────────────────────────────────────────────────────────
+
+const MealRow = memo(function MealRow({ item, food, onQty, onRemove, labels }) {
+  const { t, isRTL } = useTranslation();
+  const row = isRTL ? 'row-reverse' : 'row';
+  const q = parseNumber(item.qty, 0);
+  const tot = foodTotals(food, q);
+  const step = food.unit === 'piece' ? 1 : food.unit === 'ml' ? 50 : 25;
+  const name = labels.food(food);
   return (
-    <View>
-      <View style={S.macroBarTrack}>
-        <View style={[S.macroBarSegment, { width: `${pC}%`, backgroundColor: '#f59e0b' }]} />
-        <View style={[S.macroBarSegment, { width: `${pP}%`, backgroundColor: COLORS.primary[500] }]} />
-        <View style={[S.macroBarSegment, { width: `${pF}%`, backgroundColor: '#ec4899' }]} />
+    <Reanimated.View entering={FadeIn.duration(220)} layout={LinearTransition} style={{ flexDirection: row, alignItems: 'center', gap: 10, paddingVertical: 10 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 23, fontFamily: getFont('semiBold', isRTL), color: UI.text, textAlign: isRTL ? 'right' : 'left' }}>{name}</Text>
+        <Text numberOfLines={2} style={{ fontSize: 11.5, lineHeight: 18, fontFamily: getFont('medium', isRTL), color: UI.textSub, textAlign: isRTL ? 'right' : 'left' }}>
+          {Math.round(tot.kcal)} {t('Calculator.kcal')} · {t('Calculator.proteinShort')} {round(tot.p, 1)} · {t('Calculator.carbsShort')} {round(tot.c, 1)} · {t('Calculator.fatShort')} {round(tot.f, 1)}
+        </Text>
       </View>
-      <View style={S.macroBarLegend}>
-        {[
-          ['#f59e0b', 'C', pC],
-          [COLORS.primary[500], 'P', pP],
-          ['#ec4899', 'F', pF],
-        ].map(([color, l, pct]) => (
-          <View key={l} style={S.macroLegendItem}>
-            <View style={[S.macroLegendDot, { backgroundColor: color }]} />
-            <Text style={S.macroLegendText}>
-              {l} {pct}%
-            </Text>
-          </View>
-        ))}
+      <View style={{ flexDirection: row, alignItems: 'center', gap: 6 }}>
+        <SoftButton size='sm' radius={RADIUS.full} accessibilityLabel={spoken('decrease', isRTL)} onPress={() => onQty(item.id, Math.max(0, q - step))} style={{ width: 34, height: 34 }}>
+          <Minus size={15} color={UI.textSub} strokeWidth={2.4} />
+        </SoftButton>
+        <Text style={{ minWidth: 52, textAlign: 'center', fontSize: 13, lineHeight: 21, fontFamily: getFont('bold', isRTL), color: UI.text }}>
+          {round(q, 1)} {labels.unit(food)}
+        </Text>
+        <SoftButton size='sm' radius={RADIUS.full} accessibilityLabel={spoken('increase', isRTL)} onPress={() => onQty(item.id, q + step)} style={{ width: 34, height: 34 }}>
+          <Plus size={15} color={UI.primaryInk} strokeWidth={2.4} />
+        </SoftButton>
+        <SoftButton size='sm' radius={RADIUS.full} accessibilityLabel={t('Calculator.remove', { name })} onPress={() => onRemove(item.id)} style={{ width: 34, height: 34 }}>
+          <Trash2 size={14} color={UI.dangerInk} strokeWidth={2.2} />
+        </SoftButton>
       </View>
-    </View>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
-   ProgressBar
-════════════════════════════════════════════════════════════════════════════ */
-function ProgressBar({ pct, fontMedium }) {
-  const anim = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(anim, { toValue: pct, duration: 250, useNativeDriver: false }).start();
-  }, [pct]);
-  const width = anim.interpolate({ inputRange: [0, 100], outputRange: ['0%', '100%'] });
-  return (
-    <View style={S.progressWrap}>
-      <View style={S.progressTrack}>
-        <Animated.View style={[S.progressFill, { width }]} />
-      </View>
-      <Text style={[S.progressLabel, { fontFamily: fontMedium }]}>{pct}%</Text>
-    </View>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
-   BottomSheet
-════════════════════════════════════════════════════════════════════════════ */
-function BottomSheet({ visible, options, value, onSelect, onClose, title, fontMedium, fontBold }) {
-  const { isRTL } = useTranslation();
-  const slide = useRef(new Animated.Value(400)).current;
-  useHideFloatingBar(visible);
-  useEffect(() => {
-    if (visible) {
-      Animated.spring(slide, { toValue: 0, tension: 65, friction: 11, useNativeDriver: true }).start();
-    } else {
-      Animated.timing(slide, { toValue: 400, duration: 220, useNativeDriver: true }).start();
-    }
-  }, [visible]);
-  return (
-    <Modal visible={visible} transparent animationType='none' onRequestClose={onClose}>
-      <View style={S.sheetOverlay}>
-        <TouchableOpacity style={StyleSheet.absoluteFillObject} onPress={onClose} activeOpacity={1} />
-        <Animated.View style={[S.sheetCard, { transform: [{ translateY: slide }] }]}>
-          <View style={S.sheetHandle} />
-          <View style={[S.sheetHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <Text style={[S.sheetTitle, { fontFamily: fontBold, textAlign: isRTL ? 'right' : 'left' }]}>{title}</Text>
-            <TouchableOpacity style={S.sheetClose} onPress={onClose}>
-              <X size={14} color='#64748b' strokeWidth={2.5} />
-            </TouchableOpacity>
-          </View>
-          {/* maxHeight (not flex:1) — pickers are often short; avoid a tall empty sheet */}
-          <ScrollView style={{ maxHeight: SCREEN_H * 0.55 }} showsVerticalScrollIndicator={false} nestedScrollEnabled>
-            {options.map(opt => {
-              const isActive = opt.id === value;
-              return (
-                <TouchableOpacity
-                  key={opt.id}
-                  onPress={() => {
-                    Haptics.selectionAsync();
-                    onSelect(opt.id);
-                    onClose();
-                  }}
-                  style={[S.sheetOption, { flexDirection: isRTL ? 'row-reverse' : 'row' }, isActive && S.sheetOptionActive]}>
-                  <Text style={[S.sheetOptionText, { fontFamily: fontMedium, textAlign: isRTL ? 'right' : 'left' }, isActive && S.sheetOptionTextActive]} numberOfLines={2}>
-                    {opt.label}
-                  </Text>
-                  {isActive && <CheckCircle2 size={17} color={COLORS.primary[500]} strokeWidth={2} />}
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-        </Animated.View>
-      </View>
-    </Modal>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
-   FoodSearchModal
-════════════════════════════════════════════════════════════════════════════ */
-function FoodSearchModal({ visible, foods, onPick, onClose, isRTL, fontMedium, fontBold, t }) {
-  const [query, setQuery] = useState('');
-  useHideFloatingBar(visible);
-  const norm = s => (s || '').toLowerCase().trim();
-
-  const results = useMemo(() => {
-    const q = norm(query);
-    if (!q) return [];
-    return foods.filter(f => norm(f.name).includes(q) || norm(f.name_en).includes(q)).slice(0, 40);
-  }, [foods, query]);
-
-  const labelOf = f => (isRTL ? f.name || f.name_en : f.name_en || f.name);
-
-  const handleClose = () => {
-    setQuery('');
-    onClose();
-  };
-
-  return (
-    <Modal visible={visible} transparent animationType='slide' onRequestClose={handleClose}>
-      <View style={S.sheetOverlay}>
-        <View style={[S.sheetCard, { maxHeight: '88%', height: '88%' }]}>
-          <View style={S.sheetHandle} />
-          <View style={[S.sheetHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row',  alignItems: 'center', gap: SPACING[2] }}>
-              <Search size={16} color={COLORS.primary[500]} strokeWidth={2} />
-              <Text style={[S.sheetTitle, { fontFamily: fontBold, textAlign: isRTL ? 'right' : 'left' }]}>{t('Calculator.searchFood')}</Text>
-            </View>
-            <TouchableOpacity style={S.sheetClose} onPress={handleClose}>
-              <X size={14} color='#64748b' strokeWidth={2.5} />
-            </TouchableOpacity>
-          </View>
-          <View style={[S.searchInputWrap, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <Search size={15} color='#94a3b8' strokeWidth={2} />
-            <TextInput style={[S.searchInput, { fontFamily: fontMedium, textAlign: isRTL ? 'right' : 'left' }]} placeholder={t('Calculator.foodNamePlaceholder')} placeholderTextColor='#94a3b8' value={query} onChangeText={setQuery} autoFocus />
-            {query ? (
-              <TouchableOpacity onPress={() => setQuery('')}>
-                <X size={14} color='#94a3b8' strokeWidth={2} />
-              </TouchableOpacity>
-            ) : null}
-          </View>
-          {!query ? (
-            <View style={S.searchEmpty}>
-              <Search size={36} color='#cbd5e1' strokeWidth={1.5} />
-              <Text style={[S.searchEmptyText, { fontFamily: fontMedium }]}>{t('Calculator.typeToSearch')}</Text>
-            </View>
-          ) : results.length === 0 ? (
-            <View style={S.searchEmpty}>
-              <UtensilsCrossed size={36} color='#cbd5e1' strokeWidth={1.5} />
-              <Text style={[S.searchEmptyText, { fontFamily: fontMedium }]}>{t('Calculator.noResults')}</Text>
-            </View>
-          ) : (
-            <FlatList
-              style={{ flex: 1 }}
-              data={results}
-              keyExtractor={item => item.id}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps='handled'
-              nestedScrollEnabled
-              ItemSeparatorComponent={() => <View style={S.listSep} />}
-              renderItem={({ item: f }) => (
-                <TouchableOpacity
-                  onPress={() => {
-                    onPick(f);
-                    handleClose();
-                  }}
-                  style={[S.foodResultRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
-                  activeOpacity={0.75}>
-                  <View style={S.foodResultIcon}>
-                    <Leaf size={13} color={COLORS.primary[500]} strokeWidth={2} />
-                  </View>
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={[S.foodResultName, { fontFamily: fontBold, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
-                      {labelOf(f)}
-                    </Text>
-                    <Text style={[S.foodResultMeta, { fontFamily: fontMedium, textAlign: isRTL ? 'right' : 'left' }]}>
-                      {f.per}
-                      {f.unit} · {f.kcal} kcal · P{f.p}g C{f.c}g F{f.f}g
-                    </Text>
-                  </View>
-                  <ChevronDown size={14} color='#cbd5e1' strokeWidth={2} style={{ transform: [{ rotate: isRTL ? '90deg' : '-90deg' }] }} />
-                </TouchableOpacity>
-              )}
-            />
-          )}
-        </View>
-      </View>
-    </Modal>
-  );
-}
-
-const INPUT_INSET = neuInsetStyle('#e4eaf3', RADIUS.lg);
-const DROPDOWN_RAISED = neuRaisedStyle(NEU_BG, 0.75, RADIUS.lg);
-
-const FieldRow = React.memo(function FieldRow({ label, value, onChangeText, keyboardType = 'numeric', placeholder = '—', fontMedium, fontBold, isRTL, icon: Icon }) {
-  const [focused, setFocused] = useState(false);
-  const dir = isRTL ? 'row-reverse' : 'row';
-  const align = isRTL ? 'right' : 'left';
-
-  return (
-    <View style={[S.fieldWrap, { flex: 1 }]}>
-      <Text style={[S.fieldLabel, { fontFamily: fontBold, textAlign: align }]}>{label}</Text>
-      {/* Stable inset shell — never swap elevation on focus (Android focus loop). */}
-      <View
-        style={[
-          S.fieldInputShell,
-          INPUT_INSET,
-          { flexDirection: dir },
-          focused && S.fieldInputFocusedBorder,
-        ]}>
-        {Icon ? (
-          <View style={{ marginEnd: isRTL ? 0 : 6, marginStart: isRTL ? 6 : 0 }}>
-            <Icon size={13} color={focused ? COLORS.primary[500] : '#94a3b8'} strokeWidth={2} />
-          </View>
-        ) : null}
-        <TextInput
-          style={[S.fieldInput, { fontFamily: fontMedium, flex: 1, textAlign: align }]}
-          value={value == null ? '' : String(value)}
-          onChangeText={onChangeText}
-          keyboardType={keyboardType}
-          placeholder={placeholder}
-          placeholderTextColor='#cbd5e1'
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          blurOnSubmit={false}
-          returnKeyType='next'
-        />
-      </View>
-    </View>
+    </Reanimated.View>
   );
 });
 
-function SelectRow({ label, value, options, onSelect, fontMedium, fontBold, isRTL, icon: Icon }) {
-  const [open, setOpen] = useState(false);
-  const selected = options.find(o => o.id === value);
-  const dir = isRTL ? 'row-reverse' : 'row';
-  const align = isRTL ? 'right' : 'left';
+function FoodSheet({ visible, onClose, onPick, labels }) {
+  const { t, isRTL } = useTranslation();
+  const [query, setQuery] = useState('');
+  const found = useMemo(() => searchFoods(DEFAULT_FOODS, query), [query]);
+  const close = () => {
+    setQuery('');
+    onClose();
+  };
   return (
-    <View style={S.fieldWrap}>
-      <Text style={[S.fieldLabel, { fontFamily: fontBold, textAlign: align }]}>{label}</Text>
-      {/* Raised shell — visually different from inset text inputs. */}
-      <TouchableOpacity
-        style={[S.fieldInputShell, DROPDOWN_RAISED, { flexDirection: dir }, open && S.fieldInputFocusedBorder]}
-        onPress={() => {
-          Haptics.selectionAsync();
-          setOpen(true);
-        }}
-        activeOpacity={0.8}>
-        {Icon ? (
-          <View style={{ marginEnd: isRTL ? 0 : 6, marginStart: isRTL ? 6 : 0 }}>
-            <Icon size={13} color={selected ? COLORS.primary[500] : '#94a3b8'} strokeWidth={2} />
-          </View>
-        ) : null}
-        <Text style={[S.selectText, { fontFamily: fontMedium, flex: 1, textAlign: align }, selected ? S.selectTextFilled : S.selectTextEmpty]} numberOfLines={1}>
-          {selected?.label || (isRTL ? 'اختر...' : 'Select...')}
-        </Text>
-        <ChevronDown size={14} color='#94a3b8' strokeWidth={2} />
-      </TouchableOpacity>
-      <BottomSheet visible={open} options={options} value={value} onSelect={onSelect} onClose={() => setOpen(false)} title={label} fontMedium={fontMedium} fontBold={fontBold} />
-    </View>
-  );
-}
-
-function SectionCard({ title, subtitle, icon: Icon, iconColor = COLORS.primary[600], children, isRTL, fontBold }) {
-  return (
-    <View style={softCardShell}>
-      <SoftCardHeader icon={Icon} title={title} subtitle={subtitle} accent={iconColor} isRTL={isRTL} fontBold={fontBold} />
-      <View style={S.sectionBody}>{children}</View>
-    </View>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
-   MacroChip
-════════════════════════════════════════════════════════════════════════════ */
-function MacroChip({ value, label, color, fontMedium, fontBold }) {
-  return (
-    <View style={[S.macroChip, { borderColor: `${color}30`, backgroundColor: `${color}0d` }]}>
-      <Text style={[S.macroChipValue, { fontFamily: fontBold, color }]}>{value}</Text>
-      <View style={[S.macroChipDivider, { backgroundColor: `${color}40` }]} />
-      <Text style={[S.macroChipLabel, { fontFamily: fontMedium, color }]}>{label}</Text>
-    </View>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
-   MealItemRow
-════════════════════════════════════════════════════════════════════════════ */
-function MealItemRow({ item, food, onUpdateQty, onRemove, isRTL, fontMedium, fontBold }) {
-  const qty = toNum(item.qty, 0);
-  const factor = food.per > 0 ? qty / food.per : 0;
-  const label = isRTL ? food.name || food.name_en : food.name_en || food.name;
-  const unitLabel = food.unit === 'piece' ? (isRTL ? 'عدد' : 'pcs') : food.unit;
-  const step = food.unit === 'piece' ? 1 : 10;
-
-  return (
-    <View style={S.mealItemRow}>
-      <View style={[S.mealItemHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View style={S.mealItemIconWrap}>
-          <Leaf size={13} color={COLORS.primary[500]} strokeWidth={2} />
-        </View>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text style={[S.mealItemName, { fontFamily: fontBold, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
-            {label}
-          </Text>
-          <Text style={[S.mealItemMeta, { fontFamily: fontMedium, textAlign: isRTL ? 'right' : 'left' }]}>
-            {food.per}
-            {unitLabel} · {food.kcal} kcal
-          </Text>
-        </View>
-        <TouchableOpacity
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            onRemove(item.id);
-          }}
-          style={S.mealItemRemove}>
-          <Trash2 size={13} color='#ef4444' strokeWidth={2.2} />
-        </TouchableOpacity>
+    <SoftSheet visible={visible} onClose={close} icon={Search} title={t('Calculator.searchTitle')} subtitle={query ? t('Calculator.found', { count: found.length }) : t('Calculator.addFoodSub')} height={0.85}>
+      <View style={{ paddingHorizontal: SPACING[4], paddingBottom: SPACING[3] }}>
+        <SoftInput
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('Calculator.foodNamePlaceholder')}
+          autoCorrect={false}
+          returnKeyType='search'
+          before={<Search size={16} color={UI.textMuted} strokeWidth={2.2} />}
+          after={
+            query ? (
+              <Pressable accessibilityRole='button' accessibilityLabel={spoken('clear', isRTL)} hitSlop={10} onPress={() => setQuery('')}>
+                <X size={16} color={UI.textMuted} strokeWidth={2.2} />
+              </Pressable>
+            ) : null
+          }
+        />
       </View>
-
-      <View style={[S.mealItemFooter, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View style={S.stepperWrap}>
-          <TouchableOpacity
-            style={S.stepperBtn}
+      <FlatList
+        data={found}
+        keyExtractor={f => f.id}
+        keyboardShouldPersistTaps='handled'
+        keyboardDismissMode='on-drag'
+        initialNumToRender={14}
+        contentContainerStyle={{ paddingHorizontal: SPACING[4], paddingBottom: SPACING[6], gap: 10 }}
+        ListEmptyComponent={<StateView icon={Search} title={t('Calculator.noResults')} style={{ paddingVertical: 32 }} />}
+        renderItem={({ item: f }) => (
+          <SoftButton
+            radius={RADIUS.lg}
+            accessibilityLabel={labels.food(f)}
             onPress={() => {
               Haptics.selectionAsync();
-              onUpdateQty(item.id, Math.max(0, qty - step));
-            }}>
-            <Minus size={13} color={COLORS.primary[600]} strokeWidth={2.5} />
-          </TouchableOpacity>
-          <TextInput style={[S.stepperInput, { fontFamily: fontBold }]} value={String(item.qty ?? '')} onChangeText={v => onUpdateQty(item.id, clamp(toNum(v, 0), 0, 100000))} keyboardType='numeric' textAlign='center' />
-          <TouchableOpacity
-            style={[S.stepperBtn, S.stepperBtnPlus, { backgroundColor: COLORS.primary[600] }]}
-            onPress={() => {
-              Haptics.selectionAsync();
-              onUpdateQty(item.id, qty + step);
-            }}>
-            <Plus size={13} color='#fff' strokeWidth={2.5} />
-          </TouchableOpacity>
-        </View>
-
-        <View style={[S.mealItemMacros, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-          {[
-            [round(food.kcal * factor), 'kcal', '#f97316'],
-            [round(food.p * factor, 1) + 'g', 'P', COLORS.primary[500]],
-            [round(food.c * factor, 1) + 'g', 'C', '#f59e0b'],
-            [round(food.f * factor, 1) + 'g', 'F', '#ec4899'],
-          ].map(([v, l, color]) => (
-            <View key={l} style={[S.miniChip, { backgroundColor: `${color}10`, borderColor: `${color}25` }]}>
-              <Text style={[S.miniChipVal, { color, fontFamily: fontBold }]}>{v}</Text>
-              <Text style={[S.miniChipLbl, { color, fontFamily: fontMedium }]}>{l}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-}
-
-/* ════════════════════════════════════════════════════════════════════════════
-   SexToggle — pill toggle matching RecipesScreen filter pills
-════════════════════════════════════════════════════════════════════════════ */
-function SexToggle({ value, onChange, isRTL, fontBold, t }) {
-  const options = [
-    { id: 'male', label: t('Calculator.male') },
-    { id: 'female', label: t('Calculator.female') },
-  ];
-  return (
-    <View style={[S.sexToggleWrap, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-      {options.map(opt => {
-        const isActive = opt.id === value;
-        return (
-          <TouchableOpacity
-            key={opt.id}
-            onPress={() => {
-              Haptics.selectionAsync();
-              onChange(opt.id);
+              setQuery('');
+              onPick(f);
             }}
-            style={[
-              S.sexToggleBtn,
-              { flexDirection: isRTL ? 'row-reverse' : 'row' },
-              isActive
-                ? {
-                    backgroundColor: COLORS.primary[600],
-                    borderRadius: RADIUS.lg,
-                    margin: 3,
-                    ...neuRaisedStyle(COLORS.primary[600], 0.7, RADIUS.lg),
-                  }
-                : null,
-            ]}
-            activeOpacity={0.85}>
-            <User size={13} color={isActive ? '#fff' : '#64748b'} strokeWidth={2} />
-            <Text style={[S.sexToggleTxt, { fontFamily: fontBold, color: isActive ? '#fff' : '#64748b' }]}>{opt.label}</Text>
-          </TouchableOpacity>
-        );
-      })}
-    </View>
+            style={{ alignItems: 'stretch', paddingHorizontal: 14, paddingVertical: 10 }}>
+            <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 23, fontFamily: getFont('semiBold', isRTL), color: UI.text, textAlign: isRTL ? 'right' : 'left' }}>{labels.food(f)}</Text>
+            <Text numberOfLines={1} style={{ fontSize: 11.5, lineHeight: 18, fontFamily: getFont('medium', isRTL), color: UI.textSub, textAlign: isRTL ? 'right' : 'left' }}>
+              {t('Calculator.perServing', { amount: `${f.per} ${labels.unit(f)}` })} · {f.kcal} {t('Calculator.kcal')} · {t('Calculator.proteinShort')} {f.p} · {t('Calculator.carbsShort')} {f.c} · {t('Calculator.fatShort')} {f.f}
+            </Text>
+          </SoftButton>
+        )}
+      />
+    </SoftSheet>
   );
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   Main Screen
-════════════════════════════════════════════════════════════════════════════ */
-export default function CalculatorScreen() {
-  const insets = useSafeAreaInsets();
-  const { t, isRTL, locale } = useTranslation();
+function MealTab({ items, setItems, labels, food, setFood, qty, setQty, onSearch }) {
+  const { t, isRTL } = useTranslation();
+  const row = isRTL ? 'row-reverse' : 'row';
+  const colors = macroColor();
+  const quick = foodTotals(food, qty);
+  const totals = useMemo(() => mealTotals(items, findFood), [items]);
+  const qtyN = parseNumber(qty, 0);
 
-  const fontBlack = getFont('black', isRTL);
-  const fontBold = getFont('bold', isRTL);
-  const fontMedium = getFont('medium', isRTL);
-
-  /* ── profile state ── */
-  const [sex, setSex] = useState('male');
-  const [age, setAge] = useState('');
-  const [height, setHeight] = useState('');
-  const [weight, setWeight] = useState('');
-  const [bodyFat, setBodyFat] = useState('');
-  const [activity, setActivity] = useState('');
-  const [goal, setGoal] = useState('');
-  const [validationMsg, setValidationMsg] = useState('');
-
-  /* ── meal state ── */
-  const [mealItems, setMealItems] = useState([]);
-  const [selectedFood, setSelectedFood] = useState(null);
-  const [qty, setQty] = useState('');
-  const [foodSearchOpen, setFoodSearchOpen] = useState(false);
-
-  /* ── ui state ── */
-  const [generating, setGenerating] = useState(false);
-  const [showSummary, setShowSummary] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const [activeTab, setActiveTab] = useState('profile');
-
-  /* ── header animation ── */
-  const headerAnim = useRef(new Animated.Value(0)).current;
-  const headerSlide = useRef(new Animated.Value(-10)).current;
-
-  useEffect(() => {
-    Animated.parallel([Animated.timing(headerAnim, { toValue: 1, duration: 380, useNativeDriver: true }), Animated.timing(headerSlide, { toValue: 0, duration: 380, useNativeDriver: true })]).start();
-  }, []);
-
-  /* ── persistence ── */
-  useEffect(() => {
-    (async () => {
-      try {
-        const prof = JSON.parse((await AsyncStorage.getItem(LS.PROFILE)) || 'null');
-        if (prof) {
-          setSex(prof.sex ?? 'male');
-          setAge(prof.age ?? '');
-          setHeight(prof.height ?? '');
-          setWeight(prof.weight ?? '');
-          setBodyFat(prof.bodyFat ?? '');
-          setActivity(prof.activity ?? '');
-          setGoal(prof.goal ?? '');
-        }
-        const meal = JSON.parse((await AsyncStorage.getItem(LS.MEAL)) || 'null');
-        if (Array.isArray(meal)) setMealItems(meal);
-      } catch {}
-    })();
-  }, []);
-
-  useEffect(() => {
-    AsyncStorage.setItem(LS.PROFILE, JSON.stringify({ sex, age, height, weight, bodyFat, activity, goal })).catch(() => {});
-  }, [sex, age, height, weight, bodyFat, activity, goal]);
-
-  useEffect(() => {
-    AsyncStorage.setItem(LS.MEAL, JSON.stringify(mealItems)).catch(() => {});
-  }, [mealItems]);
-
-  /* ── computed ── */
-  const ageN = toNum(age, 0);
-  const heightN = toNum(height, 0);
-  const weightN = toNum(weight, 0);
-  const bodyFatN = clamp(toNum(bodyFat, 0), 0, 70);
-  const actMult = activity ? parseFloat(activity) : 0;
-  const goalPct = goal ? parseFloat(goal) / 100 : 0;
-
-  const leanMass = useMemo(() => {
-    if (!weightN) return 0;
-    if (!bodyFatN) return weightN;
-    return weightN * (1 - bodyFatN / 100);
-  }, [weightN, bodyFatN]);
-
-  const bmr = useMemo(() => bmrMifflin({ sex, weightKg: weightN, heightCm: heightN, age: ageN }), [sex, weightN, heightN, ageN]);
-  const tdee = useMemo(() => (bmr && actMult ? bmr * actMult : 0), [bmr, actMult]);
-  const target = useMemo(() => (tdee ? tdee * (1 + goalPct) : 0), [tdee, goalPct]);
-
-  const proteinG = useMemo(() => {
-    const base = leanMass || weightN;
-    return base ? clamp(2.2 * base, 80, 250) : 0;
-  }, [leanMass, weightN]);
-
-  const fatG = useMemo(() => {
-    const base = leanMass || weightN;
-    return base ? clamp(0.9 * base, 40, 140) : 0;
-  }, [leanMass, weightN]);
-
-  const carbsG = useMemo(() => {
-    if (!target) return 0;
-    return Math.max(0, (target - proteinG * 4 - fatG * 9) / 4);
-  }, [target, proteinG, fatG]);
-
-  /* ── options ── */
-  const activityOptions = ACTIVITY.map(a => ({ id: a.id, label: isRTL ? a.ar : a.en }));
-
-  const goalOptions = GOALS.map(g => {
-    const kg = Math.abs(goalKgPerMonth(tdee, g.id)).toFixed(2);
-    const isCut = parseFloat(g.id) < 0;
-    const isBulk = parseFloat(g.id) > 0;
-    const suffix = isCut ? (isRTL ? ` → نقص ≈ ${kg} كجم/شهر` : ` → ≈${kg} kg/mo loss`) : isBulk ? (isRTL ? ` → زيادة ≈ ${kg} كجم/شهر` : ` → ≈${kg} kg/mo gain`) : isRTL ? ' → بدون تغيير' : ' → no change';
-    return { id: g.id, label: (isRTL ? g.ar : g.en) + suffix };
-  });
-
-  /* ── meal helpers ── */
-  const findFood = id => DEFAULT_FOODS.find(f => f.id === id);
-  const labelOf = f => (isRTL ? f.name || f.name_en : f.name_en || f.name);
-  const qtyN = toNum(qty, 0);
-
-  const quickTotals = useMemo(() => {
-    if (!selectedFood || !qtyN) return { kcal: 0, p: 0, c: 0, f: 0 };
-    const factor = qtyN / selectedFood.per;
-    return {
-      kcal: round(selectedFood.kcal * factor),
-      p: round(selectedFood.p * factor, 1),
-      c: round(selectedFood.c * factor, 1),
-      f: round(selectedFood.f * factor, 1),
-    };
-  }, [selectedFood, qtyN]);
-
-  const mealTotals = useMemo(() => {
-    let kcal = 0,
-      p = 0,
-      c = 0,
-      f = 0;
-    for (const it of mealItems) {
-      const food = findFood(it.id);
-      const q = toNum(it.qty, 0);
-      if (!food || !q) continue;
-      const factor = q / food.per;
-      kcal += food.kcal * factor;
-      p += food.p * factor;
-      c += food.c * factor;
-      f += food.f * factor;
-    }
-    return { kcal: round(kcal), p: round(p, 1), c: round(c, 1), f: round(f, 1) };
-  }, [mealItems]);
-
-  const addItem = () => {
-    if (!selectedFood || qtyN <= 0) return;
-    const exists = mealItems.find(m => m.id === selectedFood.id);
-    if (exists) {
-      setMealItems(prev => prev.map(m => (m.id === selectedFood.id ? { ...m, qty: toNum(m.qty, 0) + qtyN } : m)));
-    } else {
-      setMealItems(prev => [...prev, { id: selectedFood.id, qty: qtyN }]);
-    }
+  const add = () => {
+    if (!food || !(qtyN > 0)) return;
+    setItems(prev => (prev.some(m => m.id === food.id) ? prev.map(m => (m.id === food.id ? { ...m, qty: parseNumber(m.qty, 0) + qtyN } : m)) : [...prev, { id: food.id, qty: qtyN }]));
     setQty('');
+    setFood(null);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
-
-  const updateQty = (id, newQty) => setMealItems(prev => prev.map(m => (m.id === id ? { ...m, qty: clamp(toNum(newQty, 0), 0, 100000) } : m)));
-  const removeItem = id => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setMealItems(prev => prev.filter(m => m.id !== id));
-  };
-
-  const generateSummary = () => {
-    setValidationMsg('');
-
-    const missing = [];
-    if (!ageN) missing.push(t('Calculator.age'));
-    if (!heightN) missing.push(t('Calculator.height'));
-    if (!weightN) missing.push(t('Calculator.weight'));
-    if (!activity) missing.push(t('Calculator.activity'));
-    if (!goal) missing.push(t('Calculator.goal'));
-
-    if (missing.length > 0) {
-      setValidationMsg(isRTL ? `يرجى إدخال: ${missing.join('، ')}` : `Please fill in: ${missing.join(', ')}`);
-      return;
-    }
-
-    setShowSummary(false);
-    setGenerating(true);
-    setProgress(0);
-    const steps = [12, 35, 62, 84, 100];
-    let i = 0;
-    const tick = () => {
-      setProgress(steps[i]);
-      i++;
-      if (i < steps.length) setTimeout(tick, 220);
-      else {
-        setGenerating(false);
-        setShowSummary(true);
-      }
-    };
-    setTimeout(tick, 160);
-  };
-
-  // 5. Update resetAll to clear the message
-  const resetAll = () => {
-    setSex('male');
-    setAge('');
-    setHeight('');
-    setWeight('');
-    setBodyFat('');
-    setActivity('');
-    setGoal('');
-    setMealItems([]);
-    setSelectedFood(null);
-    setQty('');
-    setShowSummary(false);
-    setGenerating(false);
-    setProgress(0);
-    setValidationMsg(''); // ← add this line
-  };
-
-  /* ── render ── */
-  const calcTabs = [
-    { key: 'profile', label: t('Calculator.tabProfile') },
-    {
-      key: 'meal',
-      label: mealItems.length > 0 ? `${t('Calculator.tabMeal')} (${mealItems.length})` : t('Calculator.tabMeal'),
+  const setQtyOf = useCallback((id, q) => setItems(prev => prev.map(m => (m.id === id ? { ...m, qty: Math.min(100000, q) } : m))), [setItems]);
+  const remove = useCallback(
+    id => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      setItems(prev => prev.filter(m => m.id !== id));
     },
-  ];
+    [setItems],
+  );
+  const clearAll = () =>
+    Alert.alert(t('Calculator.clearAll'), t('common.cannotUndo'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: () => setItems([]) },
+    ]);
 
   return (
-    <SafeAreaView style={S.screen} edges={[]}>
-      <ScrollView style={S.scrollView} contentContainerStyle={{ paddingBottom: insets.bottom + SPACING[10] }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps='handled' keyboardDismissMode='on-drag'>
-        {/* ── Header — same chrome as Profile / Workouts ── */}
-        <Animated.View style={[{ margin: 5, borderRadius: RADIUS['2xl'], shadowColor: COLORS.primary[900], shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 5, height: 7 }, elevation: 12 }, { opacity: headerAnim, transform: [{ translateY: headerSlide }] }]}>
-          <LinearGradient
-            colors={[COLORS.gradient.from, COLORS.primary[700], '#1a3fbf']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={{
-              borderRadius: RADIUS['2xl'],
-              overflow: 'hidden',
-              borderWidth: 1.5,
-              borderTopColor: 'rgba(255,255,255,0.38)',
-              borderStartColor: 'rgba(255,255,255,0.28)',
-              borderBottomColor: 'rgba(15,34,128,0.45)',
-              borderEndColor: 'rgba(15,34,128,0.35)',
-              paddingBottom: SPACING[3],
-            }}>
-            <View style={{ position: 'absolute', width: 280, height: 280, borderRadius: 140, top: -40, start: -80, backgroundColor: 'rgba(255,255,255,0.06)' }} />
-            <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: 100, bottom: -40, end: -60, backgroundColor: 'rgba(255,255,255,0.04)' }} />
-            <View style={{ position: 'absolute', top: 0, start: 0, end: 0, height: 1, backgroundColor: 'rgba(255,255,255,0.28)' }} />
-
-            <View
-              style={{
-                flexDirection: isRTL ? 'row-reverse' : 'row',
-                alignItems: 'center',
-                padding: SPACING[4],
-                paddingBottom: SPACING[2],
-                gap: SPACING[3],
-              }}>
-              <Reanimated.View
-                entering={ZoomIn.delay(40).duration(320)}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: RADIUS.lg,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: 'rgba(255,255,255,0.18)',
-                  borderWidth: 1.3,
-                  borderTopColor: 'rgba(255,255,255,0.45)',
-                  borderStartColor: 'rgba(255,255,255,0.35)',
-                  borderBottomColor: 'rgba(15,48,120,0.35)',
-                  borderEndColor: 'rgba(15,48,120,0.25)',
-                  shadowColor: COLORS.primary[900],
-                  shadowOpacity: 0.35,
-                  shadowRadius: 6,
-                  shadowOffset: { width: 2, height: 3 },
-                  elevation: 5,
-                  flexShrink: 0,
-                }}>
-                <Calculator size={20} color='#fff' strokeWidth={2} />
-              </Reanimated.View>
-
-              <Reanimated.View entering={FadeInDown.delay(70).duration(320)} style={{ flex: 1 }}>
-                <Text
-                  style={{
-                    fontFamily: fontBlack,
-                    fontSize: 20,
-                    color: '#fff',
-                    lineHeight: 24,
-                    letterSpacing: -0.3,
-                    textAlign: isRTL ? 'right' : 'left',
-                  }}
-                  numberOfLines={1}>
-                  {t('Calculator.title')}
-                </Text>
-                <Text
-                  style={{
-                    fontFamily: fontMedium,
-                    fontSize: 10,
-                    color: 'rgba(255,255,255,0.55)',
-                    marginTop: 2,
-                    textAlign: isRTL ? 'right' : 'left',
-                  }}
-                  numberOfLines={1}>
-                  {t('Calculator.subtitle')}
-                </Text>
-              </Reanimated.View>
-
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  resetAll();
-                }}
-                activeOpacity={0.85}
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: RADIUS.lg,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: 'rgba(255,255,255,0.16)',
-                  borderWidth: 1.3,
-                  borderTopColor: 'rgba(255,255,255,0.45)',
-                  borderStartColor: 'rgba(255,255,255,0.35)',
-                  borderBottomColor: 'rgba(15,48,120,0.35)',
-                  borderEndColor: 'rgba(15,48,120,0.25)',
-                  shadowColor: COLORS.primary[900],
-                  shadowOpacity: 0.35,
-                  shadowRadius: 6,
-                  shadowOffset: { width: 2, height: 3 },
-                  elevation: 5,
-                  flexShrink: 0,
-                }}>
-                <RefreshCw size={18} color='#fff' strokeWidth={2} />
-              </TouchableOpacity>
+    <View style={{ gap: SPACING[5] }}>
+      <Card title={t('Calculator.addFood')} hint={t('Calculator.addFoodSub')}>
+        <SelectField label={t('Calculator.searchFood')} icon={Search} value={food ? labels.food(food) : ''} placeholder={t('Calculator.searchFoodPlaceholder')} onPress={onSearch} />
+        {food ? (
+          <Reanimated.View entering={FadeIn.duration(220)} style={{ gap: 14, marginTop: 14 }}>
+            <View style={{ flexDirection: row, gap: 8 }}>
+              <Tile value={Math.round(quick.kcal)} label={t('Calculator.kcal')} color={colors.kcal} />
+              <Tile value={round(quick.p, 1)} label={t('Calculator.proteinShort')} color={colors.p} />
+              <Tile value={round(quick.c, 1)} label={t('Calculator.carbsShort')} color={colors.c} />
+              <Tile value={round(quick.f, 1)} label={t('Calculator.fatShort')} color={colors.f} />
             </View>
-
-            <View style={{ height: 1, marginHorizontal: SPACING[4], marginBottom: SPACING[2], backgroundColor: 'rgba(255,255,255,0.18)' }} />
-
-            <View style={{ paddingHorizontal: SPACING[4] }}>
-              <DayTabs
-                tabs={calcTabs}
-                active={activeTab}
-                onChange={key => {
-                  Haptics.selectionAsync();
-                  setActiveTab(key);
-                }}
-                isRTL={isRTL}
-                tone='onPrimary'
-              />
+            <View style={{ flexDirection: row, gap: 12, alignItems: 'flex-end' }}>
+              <NumberField label={t('Calculator.qty')} value={qty} onChangeText={setQty} unit={labels.unit(food)} />
+              <SoftAction icon={Plus} label={t('Calculator.add')} disabled={!(qtyN > 0)} onPress={add} style={{ minWidth: 112 }} />
             </View>
-          </LinearGradient>
-        </Animated.View>
+          </Reanimated.View>
+        ) : (
+          <View style={{ marginTop: 12 }}>
+            <Note icon={Info} color={UI.textMuted}>{t('Calculator.searchFoodHint')}</Note>
+          </View>
+        )}
+      </Card>
 
-        {/* ── Content ── */}
-        <View style={S.scrollContent}>
-          {/* ══ Profile Tab ══ */}
-          {activeTab === 'profile' && (
-            <View style={{ gap: SPACING[4] }}>
-              <SectionCard title={t('Calculator.bodyData')} subtitle={t('Calculator.bodyDataSub')} icon={Scale} iconColor={COLORS.primary[500]} isRTL={isRTL} fontBold={fontBold}>
-                {/* Sex toggle */}
-                <View style={S.fieldWrap}>
-                  <Text style={[S.fieldLabel, { fontFamily: fontBold, textAlign: isRTL ? 'right' : 'left' }]}>{t('Calculator.sex')}</Text>
-                  <SexToggle value={sex} onChange={setSex} isRTL={isRTL} fontBold={fontBold} t={t} />
+      <Card>
+        <View style={{ flexDirection: row, alignItems: 'center', gap: 10, marginBottom: 6 }}>
+          <FieldLabel style={{ flex: 1, marginBottom: 0 }}>{items.length ? `${t('Calculator.meal')} (${items.length})` : t('Calculator.meal')}</FieldLabel>
+          {items.length ? (
+            <Pressable accessibilityRole='button' hitSlop={10} onPress={clearAll} style={{ flexDirection: row, alignItems: 'center', gap: 5, minHeight: 36 }}>
+              <Trash2 size={14} color={UI.dangerInk} strokeWidth={2.2} />
+              <Text style={{ fontSize: 12.5, lineHeight: 20, fontFamily: getFont('bold', isRTL), color: UI.dangerInk }}>{t('Calculator.clearAll')}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+        {items.length === 0 ? (
+          <StateView icon={UtensilsCrossed} title={t('Calculator.noFoods')} hint={t('Calculator.noFoodsSub')} style={{ paddingVertical: 28 }} />
+        ) : (
+          <>
+            {items.map((item, i) => {
+              const f = findFood(item.id);
+              return f ? (
+                <View key={item.id} style={i ? { borderTopWidth: 1, borderTopColor: UI.divider } : null}>
+                  <MealRow item={item} food={f} onQty={setQtyOf} onRemove={remove} labels={labels} />
                 </View>
+              ) : null;
+            })}
+            <Soft up={false} size='sm' radius={RADIUS.xl} style={{ padding: 14, marginTop: 10, gap: 12 }}>
+              <Text style={{ fontSize: 13, lineHeight: 21, fontFamily: getFont('bold', isRTL), color: UI.text, textAlign: isRTL ? 'right' : 'left' }}>{t('Calculator.totals')}</Text>
+              <View style={{ flexDirection: row, gap: 8 }}>
+                {[
+                  [Math.round(totals.kcal), t('Calculator.kcal'), colors.kcal],
+                  [round(totals.p, 1), t('Calculator.protein'), colors.p],
+                  [round(totals.c, 1), t('Calculator.carbs'), colors.c],
+                  [round(totals.f, 1), t('Calculator.fat'), colors.f],
+                ].map(([v, l, c]) => (
+                  <View key={l} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
+                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontSize: 16, lineHeight: 25, fontFamily: getFont('black', isRTL), color: UI.text }}>{v}</Text>
+                    <View style={{ width: 18, height: 3, borderRadius: RADIUS.full, backgroundColor: c }} />
+                    <Text numberOfLines={1} style={{ fontSize: 11, lineHeight: 17, fontFamily: getFont('medium', isRTL), color: UI.textSub }}>{l}</Text>
+                  </View>
+                ))}
+              </View>
+              <MacroSplit p={totals.p} c={totals.c} f={totals.f} />
+            </Soft>
+          </>
+        )}
+      </Card>
 
-                {/* Age + Height */}
-                <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[3] }}>
-                  <FieldRow label={t('Calculator.age')} value={age} onChangeText={setAge} fontMedium={fontMedium} fontBold={fontBold} isRTL={isRTL} icon={User} />
-                  <FieldRow label={t('Calculator.height')} value={height} onChangeText={setHeight} fontMedium={fontMedium} fontBold={fontBold} isRTL={isRTL} icon={TrendingUp} />
+    </View>
+  );
+}
+
+// ── Saved calculations ──────────────────────────────────────────────────────
+
+function SavedSheet({ visible, onClose, list, onUse, sync, labels }) {
+  const { t, isRTL } = useTranslation();
+  const units = useUnits();
+  const row = isRTL ? 'row-reverse' : 'row';
+  return (
+    <SoftSheet visible={visible} onClose={onClose} icon={History} title={t('Calculator.savedList')} subtitle={t('Calculator.savedListHint')} height={0.8}>
+      <SyncLine quiet {...sync} onRetry={calorieStore.retry} />
+      <FlatList
+        data={list}
+        keyExtractor={x => String(x.id)}
+        contentContainerStyle={{ paddingHorizontal: SPACING[4], paddingBottom: SPACING[6], gap: 12 }}
+        ListEmptyComponent={<StateView icon={Bookmark} title={t('Calculator.savedEmpty')} hint={t('Calculator.savedEmptyHint')} />}
+        renderItem={({ item }) => {
+          const tg = item.targets || {};
+          const waiting = isWaiting(item);
+          return (
+            <SoftButton radius={RADIUS.xl} onPress={() => onUse(item)} accessibilityLabel={item.name} style={{ alignItems: 'stretch', padding: 14, gap: 8 }}>
+              <View style={{ flexDirection: row, alignItems: 'center', gap: 8 }}>
+                <Text numberOfLines={1} style={{ flex: 1, fontSize: 14.5, lineHeight: 23, fontFamily: getFont('bold', isRTL), color: UI.text, textAlign: isRTL ? 'right' : 'left' }}>{item.name}</Text>
+                {waiting ? <CloudOff size={14} color={UI.warningInk} strokeWidth={2.2} accessibilityLabel={t('Calculator.waiting')} /> : null}
+                <Text style={{ fontSize: 11.5, lineHeight: 18, fontFamily: getFont('medium', isRTL), color: UI.textMuted }}>{item.createdAt ? formatDate(item.createdAt, isRTL) : ''}</Text>
+              </View>
+              <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 19, fontFamily: getFont('medium', isRTL), color: UI.textSub, textAlign: isRTL ? 'right' : 'left' }}>
+                {labels.activity(String(item.activity))} · {labels.goal(String(item.goal))}
+              </Text>
+              <View style={{ flexDirection: row, gap: 8 }}>
+                <Tile value={tg.caloriesTarget ?? '—'} label={t('Calculator.kcal')} color={UI.catOrange} />
+                <Tile value={`${tg.proteinPerDay ?? '—'} ${units.g}`} label={t('Calculator.proteinShort')} color={UI.primary} />
+                <Tile value={`${tg.carbsPerDay ?? '—'} ${units.g}`} label={t('Calculator.carbsShort')} color={UI.warning} />
+                <Tile value={`${tg.fatsPerDay ?? '—'} ${units.g}`} label={t('Calculator.fatShort')} color={UI.catPink} />
+              </View>
+            </SoftButton>
+          );
+        }}
+      />
+    </SoftSheet>
+  );
+}
+
+// ── Screen ──────────────────────────────────────────────────────────────────
+
+export default function CalculatorScreen() {
+  const { t, isRTL } = useTranslation();
+  const barSpace = useBarSpace();
+  const labels = useLabels();
+  const me = useUser();
+  const calcs = useCalculations(me?.id ?? null);
+  const [choices, ask] = useChoiceSheet();
+
+  const [tab, setTab] = useState('profile');
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [items, setItems] = useState([]);
+  const [restored, setRestored] = useState(false);
+  const [shown, setShown] = useState(false);
+  const [problems, setProblems] = useState([]);
+  const [savedKey, setSavedKey] = useState(null);
+  const [savedOpen, setSavedOpen] = useState(false);
+  const [notice, setNotice] = useState('');
+  // The food being added: here, so its search sheet can sit over the whole screen.
+  const [food, setFood] = useState(null);
+  const [qty, setQty] = useState('');
+  const [searching, setSearching] = useState(false);
+
+  // Kept per account on the phone: read back before anything is written over it.
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      try {
+        const p = JSON.parse((await UserStorage.getItem(KEYS.profile)) || 'null');
+        const m = JSON.parse((await UserStorage.getItem(KEYS.meal)) || 'null');
+        if (!live) return;
+        if (p) {
+          const next = { ...EMPTY_PROFILE, ...Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v == null ? '' : String(v)])) };
+          setProfile(next);
+          if (calculate(next)) setShown(true);
+        }
+        if (Array.isArray(m)) setItems(m.filter(x => findFood(x?.id)));
+      } catch {}
+      if (live) setRestored(true);
+    })();
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (restored) UserStorage.setItem(KEYS.profile, JSON.stringify(profile)).catch(() => {});
+  }, [profile, restored]);
+  useEffect(() => {
+    if (restored) UserStorage.setItem(KEYS.meal, JSON.stringify(items)).catch(() => {});
+  }, [items, restored]);
+
+  // Live while the numbers change, but never for a value out of range (900 kg, a child's age).
+  const result = useMemo(() => (shown && !profileProblems(profile).length ? calculate(profile) : null), [shown, profile]);
+  const body = useMemo(() => (result ? savedCalculationBody(profile, '') : null), [result, profile]);
+  const thisKey = body ? JSON.stringify({ ...body, name: '' }) : null;
+
+  const change = useCallback(patch => {
+    setProfile(prev => ({ ...prev, ...patch }));
+    setProblems(prev => prev.filter(p => !(p.key in patch)));
+  }, []);
+
+  const run = () => {
+    const found = profileProblems(profile);
+    setProblems(found);
+    if (found.length) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      return;
+    }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setShown(true);
+  };
+
+  const save = () => {
+    if (!body) return;
+    saveCalculation(body);
+    setSavedKey(thisKey);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setNotice(calcs.online ? t('Calculator.saved') : t('Calculator.savedOffline'));
+  };
+
+  const use = item => {
+    if (isWaiting(item)) {
+      const refused = isRefusedSave(item);
+      Alert.alert(item.name, refused ? t('Calculator.refused') : t('Calculator.savedOffline'), [
+        { text: t('common.delete'), style: 'destructive', onPress: () => discardSave(item) },
+        ...(refused ? [] : [{ text: t('Calculator.useIt'), onPress: () => fill(item) }]),
+        { text: t('common.cancel'), style: 'cancel' },
+      ]);
+      return;
+    }
+    fill(item);
+  };
+
+  const fill = item => {
+    const next = profileOfSaved(item);
+    setProfile(next);
+    setProblems([]);
+    setShown(!!calculate(next));
+    setSavedKey(JSON.stringify({ ...savedCalculationBody(next, ''), name: '' }));
+    setSavedOpen(false);
+    setTab('profile');
+    setNotice(t('Calculator.savedLoaded', { name: item.name }));
+  };
+
+  const reset = () =>
+    Alert.alert(t('Calculator.resetTitle'), t('Calculator.resetMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('a11y.reset'),
+        style: 'destructive',
+        onPress: () => {
+          setProfile(EMPTY_PROFILE);
+          setItems([]);
+          setShown(false);
+          setProblems([]);
+          setSavedKey(null);
+          setNotice('');
+        },
+      },
+    ]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(''), 3500);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  const bad = key => problems.some(p => p.key === key);
+  const problemText = problems.length
+    ? problems[0].range
+      ? t('Calculator.outOfRange', { field: t(`Calculator.${problems[0].key}`), min: problems[0].min, max: problems[0].max })
+      : t('Calculator.missing', { fields: problems.map(p => t(`Calculator.${p.key}`)).join(isRTL ? '، ' : ', ') })
+    : '';
+
+  const pickActivity = () =>
+    ask({
+      title: t('Calculator.chooseActivity'),
+      options: ACTIVITY_IDS.map(id => ({ label: labels.activity(id), selected: profile.activity === id, onPress: () => change({ activity: id }) })),
+    });
+  const pickGoal = () => {
+    const tdee = calculate({ ...profile, goal: '0', activity: profile.activity || '1.55' })?.tdee || 0;
+    ask({
+      title: t('Calculator.chooseGoal'),
+      options: GOAL_IDS.map(id => {
+        const kg = tdee ? round(Math.abs((tdee * (parseFloat(id) / 100) * 30) / 7700), 1) : 0;
+        return { label: kg ? `${labels.goal(id)} · ${t('Calculator.perMonth', { kg })}` : labels.goal(id), selected: profile.goal === id, onPress: () => change({ goal: id }) };
+      }),
+    });
+  };
+
+  const row = isRTL ? 'row-reverse' : 'row';
+  const sync = syncOf({ online: calcs.online, waiting: calcs.waiting, refreshing: calcs.refreshing, failed: calcs.failed, known: calcs.known });
+
+  return (
+    <View style={{ flex: 1, backgroundColor: NEU_PAGE }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps='handled' keyboardDismissMode='on-drag' contentContainerStyle={{ paddingBottom: barSpace }}>
+        <ScreenHeader
+          icon={Calculator}
+          title={t('Calculator.title')}
+          subtitle={t('Calculator.subtitle')}
+          actions={
+            <>
+              <HeaderButton icon={History} label={t('Calculator.savedList')} count={calcs.waiting.length} onPress={() => setSavedOpen(true)} />
+              <HeaderButton icon={RefreshCw} label={t('a11y.reset')} onPress={reset} />
+            </>
+          }>
+          <HeaderTabs
+            isRTL={isRTL}
+            layout='fit'
+            showCount={false}
+            active={tab}
+            onChange={key => {
+              Haptics.selectionAsync();
+              setTab(key);
+            }}
+            tabs={[
+              { key: 'profile', label: t('Calculator.tabProfile'), Icon: Scale },
+              { key: 'meal', label: items.length ? `${t('Calculator.tabMeal')} (${items.length})` : t('Calculator.tabMeal'), Icon: UtensilsCrossed },
+            ]}
+          />
+        </ScreenHeader>
+
+        <View style={{ paddingHorizontal: SPACING[4], paddingTop: SPACING[2], gap: SPACING[5] }}>
+          {notice ? (
+            <Reanimated.View entering={FadeIn.duration(200)}>
+              <Soft up={false} size='sm' radius={RADIUS.lg} style={{ flexDirection: row, alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 14 }}>
+                <BookmarkCheck size={15} color={UI.successInk} strokeWidth={2.3} />
+                <Text accessibilityLiveRegion='polite' style={{ flex: 1, fontSize: 12.5, lineHeight: 20, fontFamily: getFont('semiBold', isRTL), color: UI.text, textAlign: isRTL ? 'right' : 'left' }}>{notice}</Text>
+              </Soft>
+            </Reanimated.View>
+          ) : null}
+
+          {tab === 'profile' ? (
+            <>
+              <Card title={t('Calculator.bodyData')} hint={t('Calculator.bodyDataSub')}>
+                <FieldLabel>{t('Calculator.sex')}</FieldLabel>
+                <Chips
+                  value={profile.sex}
+                  onChange={sex => change({ sex })}
+                  options={[
+                    { id: 'male', label: t('Calculator.male'), icon: User },
+                    { id: 'female', label: t('Calculator.female'), icon: User },
+                  ]}
+                />
+                <View style={{ flexDirection: row, gap: 12, marginTop: 18 }}>
+                  <NumberField label={t('Calculator.age')} value={profile.age} onChangeText={age => change({ age })} error={bad('age')} />
+                  <NumberField label={t('Calculator.height')} value={profile.height} onChangeText={height => change({ height })} error={bad('height')} />
                 </View>
-
-                {/* Weight + Body Fat */}
-                <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[3] }}>
-                  <FieldRow label={t('Calculator.weight')} value={weight} onChangeText={setWeight} fontMedium={fontMedium} fontBold={fontBold} isRTL={isRTL} icon={Scale} />
-                  <FieldRow label={t('Calculator.bodyFat')} value={bodyFat} onChangeText={setBodyFat} fontMedium={fontMedium} fontBold={fontBold} isRTL={isRTL} icon={BarChart3} />
+                <View style={{ flexDirection: row, gap: 12, marginTop: 14 }}>
+                  <NumberField label={t('Calculator.weight')} value={profile.weight} onChangeText={weight => change({ weight })} error={bad('weight')} />
+                  <NumberField label={t('Calculator.bodyFat')} value={profile.bodyFat} onChangeText={bodyFat => change({ bodyFat })} error={bad('bodyFat')} />
                 </View>
-
-                <SelectRow label={t('Calculator.activity')} value={activity} options={activityOptions} onSelect={setActivity} fontMedium={fontMedium} fontBold={fontBold} isRTL={isRTL} icon={Dumbbell} />
-                <SelectRow label={t('Calculator.goal')} value={goal} options={goalOptions} onSelect={setGoal} fontMedium={fontMedium} fontBold={fontBold} isRTL={isRTL} icon={Target} />
-
-                {validationMsg ? (
-                  <View style={[S.validationBox, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                    <Info size={13} color='#dc2626' strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }} />
-                    <Text style={[S.validationText, { fontFamily: fontMedium, textAlign: isRTL ? 'right' : 'left' }]}>{validationMsg}</Text>
+                <View style={{ gap: 14, marginTop: 14 }}>
+                  <SelectField label={t('Calculator.activity')} icon={Dumbbell} value={labels.activity(profile.activity)} placeholder={t('Calculator.select')} onPress={pickActivity} error={bad('activity')} />
+                  <SelectField label={t('Calculator.goal')} icon={Target} value={labels.goal(profile.goal)} placeholder={t('Calculator.select')} onPress={pickGoal} error={bad('goal')} />
+                </View>
+                {problemText ? (
+                  <View style={{ marginTop: 14 }}>
+                    <Note icon={Info} color={UI.dangerInk}>{problemText}</Note>
                   </View>
                 ) : null}
+                <SoftAction icon={Calculator} label={t('Calculator.calculate')} onPress={run} style={{ marginTop: 18 }} />
+              </Card>
 
-                <TouchableOpacity
-                  style={[S.calculateBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.primary[600] }]}
-                  onPress={() => {
-                    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                    generateSummary();
-                  }}
-                  activeOpacity={0.85}>
-                  <Calculator size={16} color='#fff' strokeWidth={2.2} />
-                  <Text style={[S.calculateBtnText, { fontFamily: fontBold }]}>{t('Calculator.calculate')}</Text>
-                </TouchableOpacity>
-                {generating && (
-                  <View style={{ marginTop: SPACING[2] }}>
-                    <ProgressBar pct={progress} fontMedium={fontMedium} />
-                  </View>
-                )}
-              </SectionCard>
-
-              {/* ── Summary ── */}
-              {showSummary && (
-                <View style={{ gap: SPACING[3] }}>
-                  {/* Target banner — soft card, no gradient fill */}
-                  <View style={[softCardShell, { padding: SPACING[5], paddingVertical: SPACING[4] }]}>
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING[3] }}>
-                        <View
-                          style={{
-                            width: 44,
-                            height: 44,
-                            borderRadius: RADIUS.lg,
-                            backgroundColor: `${COLORS.primary[600]}14`,
-                            borderWidth: 1,
-                            borderColor: `${COLORS.primary[600]}28`,
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}>
-                          <Flame size={20} color={COLORS.primary[600]} strokeWidth={2} />
-                        </View>
-                        <Text style={{ fontSize: 13, color: '#64748b', fontFamily: fontMedium }}>{t('Calculator.dailyTarget')}</Text>
-                      </View>
-                      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 4 }}>
-                        <Text style={{ fontSize: 36, color: COLORS.primary[700], letterSpacing: -1.5, fontFamily: fontBlack }}>{Math.round(target || 0)}</Text>
-                        <View style={{ alignItems: isRTL ? 'flex-start' : 'flex-end', paddingBottom: 4 }}>
-                          <Text style={{ fontSize: 14, color: COLORS.primary[600], fontFamily: fontBold }}>kcal</Text>
-                          <Text style={{ fontSize: 11, color: '#94a3b8', fontFamily: fontMedium }}>/ {t('Calculator.day')}</Text>
-                        </View>
-                      </View>
-                    </View>
-                  </View>
-
-                  {/* Macros */}
-                  <SectionCard title={t('Calculator.macros')} subtitle={t('Calculator.macrosSub')} icon={BarChart3} iconColor='#10b981' isRTL={isRTL} fontBold={fontBold}>
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[2] }}>
-                      <MacroChip value={`${Math.round(proteinG || 0)}g`} label={t('Calculator.protein')} color={COLORS.primary[500]} fontMedium={fontMedium} fontBold={fontBold} />
-                      <MacroChip value={`${Math.round(carbsG || 0)}g`} label={t('Calculator.carbs')} color='#f59e0b' fontMedium={fontMedium} fontBold={fontBold} />
-                      <MacroChip value={`${Math.round(fatG || 0)}g`} label={t('Calculator.fat')} color='#ec4899' fontMedium={fontMedium} fontBold={fontBold} />
-                    </View>
-                    <MacroBar protein={proteinG} carbs={carbsG} fat={fatG} />
-                  </SectionCard>
-
-                  {/* Details */}
-                  <SectionCard title={t('Calculator.details')} subtitle='' icon={Info} iconColor='#f97316' isRTL={isRTL} fontBold={fontBold}>
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[2] }}>
-                      {[
-                        [t('Calculator.bmr'), `${Math.round(bmr || 0)} kcal`, Flame, '#f97316'],
-                        [t('Calculator.tdee'), `${Math.round(tdee || 0)} kcal`, Zap, '#8b5cf6'],
-                      ].map(([l, v, Icon, c]) => (
-                        <View key={l} style={[S.detailCard, { flex: 1 }]}>
-                          <Icon size={14} color={c} strokeWidth={2} />
-                          <Text style={[S.detailCardValue, { fontFamily: fontBold }]}>{v}</Text>
-                          <Text style={[S.detailCardLabel, { fontFamily: fontMedium }]}>{l}</Text>
-                        </View>
-                      ))}
-                    </View>
-
-                    {(leanMass > 0 || bodyFatN > 0) && (
-                      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[2] }}>
-                        {[
-                          [t('Calculator.bodyFatLabel'), bodyFat ? `${round(bodyFatN, 1)}%` : '—', BarChart3, '#ec4899'],
-                          [t('Calculator.leanMass'), leanMass ? `${round(leanMass, 1)} kg` : '—', Scale, '#10b981'],
-                        ].map(([l, v, Icon, c]) => (
-                          <View key={l} style={[S.detailCard, { flex: 1 }]}>
-                            <Icon size={14} color={c} strokeWidth={2} />
-                            <Text style={[S.detailCardValue, { fontFamily: fontBold }]}>{v}</Text>
-                            <Text style={[S.detailCardLabel, { fontFamily: fontMedium }]}>{l}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    )}
-
-                    <View style={[S.tipBox, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                      <Info size={13} color='#d97706' strokeWidth={2} style={{ flexShrink: 0, marginTop: 1 }} />
-                      <Text style={[S.tipText, { fontFamily: fontMedium, textAlign: isRTL ? 'right' : 'left' }]}>{t('Calculator.tip')}</Text>
-                    </View>
-                  </SectionCard>
-                </View>
-              )}
-            </View>
-          )}
-
-          {/* ══ Meal Tab ══ */}
-          {activeTab === 'meal' && (
-            <View style={{ gap: SPACING[4] }}>
-              <SectionCard title={t('Calculator.addFood')} subtitle={t('Calculator.addFoodSub')} icon={Search} iconColor='#10b981' isRTL={isRTL} fontBold={fontBold}>
-                {/* Food search trigger */}
-                <TouchableOpacity
-                  style={{
-                    flexDirection: isRTL ? 'row-reverse' : 'row',
-                    alignItems: 'center',
-                    gap: SPACING[2],
-                    height: 46,
-                    paddingHorizontal: SPACING[3],
-                    ...neuRaisedStyle(NEU_BG, 0.65, RADIUS.lg),
-                  }}
-                  onPress={() => setFoodSearchOpen(true)}
-                  activeOpacity={0.8}>
-                  <Search size={15} color={selectedFood ? COLORS.primary[500] : '#94a3b8'} strokeWidth={2} />
-                  <Text style={[S.foodSearchTriggerText, { fontFamily: fontMedium, flex: 1, textAlign: isRTL ? 'right' : 'left' }, selectedFood ? S.foodSearchTriggerFilled : {}]} numberOfLines={1}>
-                    {selectedFood ? labelOf(selectedFood) : t('Calculator.searchFoodPlaceholder')}
-                  </Text>
-                  {selectedFood ? (
-                    <TouchableOpacity
-                      onPress={() => {
-                        setSelectedFood(null);
-                        setQty('');
-                      }}
-                      hitSlop={{ top: 8, bottom: 8, start: 8, end: 8 }}>
-                      <X size={14} color='#94a3b8' strokeWidth={2} />
-                    </TouchableOpacity>
-                  ) : (
-                    <ChevronDown size={14} color='#94a3b8' strokeWidth={2} />
-                  )}
-                </TouchableOpacity>
-
-                {selectedFood ? (
-                  <View style={S.selectedFoodCard}>
-                    {/* Quick macros */}
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[2], marginBottom: SPACING[3] }}>
-                      {[
-                        [quickTotals.kcal, 'kcal', '#f97316'],
-                        [`${quickTotals.p}g`, t('Calculator.proteinShort'), COLORS.primary[500]],
-                        [`${quickTotals.c}g`, t('Calculator.carbsShort'), '#f59e0b'],
-                        [`${quickTotals.f}g`, t('Calculator.fatShort'), '#ec4899'],
-                      ].map(([v, l, color]) => (
-                        <View key={l} style={[S.selectedFoodChip, { flex: 1, borderColor: `${color}30`, backgroundColor: `${color}0d` }]}>
-                          <Text style={[S.selectedFoodChipVal, { fontFamily: fontBold, color }]}>{v}</Text>
-                          <Text style={[S.selectedFoodChipLbl, { fontFamily: fontMedium, color }]}>{l}</Text>
-                        </View>
-                      ))}
-                    </View>
-                    {/* Qty + Add */}
-                    <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[2] }}>
-                      <View style={{ flex: 1 }}>
-                        <TextInput
-                          style={{
-                            height: 46,
-                            paddingHorizontal: SPACING[3],
-                            fontSize: 14,
-                            color: '#1e293b',
-                            fontFamily: fontMedium,
-                            textAlign: 'center',
-                            ...neuInsetStyle(NEU_BG, RADIUS.lg),
-                          }}
-                          value={String(qty)}
-                          onChangeText={setQty}
-                          keyboardType='decimal-pad'
-                          placeholder={`${t('Calculator.qty')} (${selectedFood.unit === 'piece' ? (isRTL ? 'عدد' : 'pcs') : selectedFood.unit})`}
-                          placeholderTextColor='#94a3b8'
-                        />
-                      </View>
-                      <TouchableOpacity
-                        onPress={addItem}
-                        disabled={!selectedFood || qtyN <= 0}
-                        style={[
-                          S.addFoodBtn,
-                          {
-                            flexDirection: isRTL ? 'row-reverse' : 'row',
-                            backgroundColor: COLORS.primary[600],
-                            ...neuRaisedStyle(COLORS.primary[600], 0.7, RADIUS.lg),
-                          },
-                          (!selectedFood || qtyN <= 0) && { opacity: 0.45 },
-                        ]}
-                        activeOpacity={0.85}>
-                        <Plus size={15} color='#fff' strokeWidth={2.5} />
-                        <Text style={[S.addFoodBtnText, { fontFamily: fontBold }]}>{t('Calculator.add')}</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ) : (
-                  <View style={S.emptyFoodHint}>
-                    <UtensilsCrossed size={28} color='#cbd5e1' strokeWidth={1.5} />
-                    <Text style={[S.emptyFoodHintText, { fontFamily: fontMedium }]}>{t('Calculator.searchFoodHint')}</Text>
-                  </View>
-                )}
-              </SectionCard>
-
-              {/* Meal list */}
-              <SectionCard title={`${t('Calculator.meal')}${mealItems.length > 0 ? ` (${mealItems.length})` : ''}`} subtitle='' icon={UtensilsCrossed} iconColor={COLORS.primary[500]} isRTL={isRTL} fontBold={fontBold}>
-                {mealItems.length > 0 && (
-                  <TouchableOpacity
-                    style={[S.clearBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', position: 'absolute', top: -50, end: SPACING[3] }]}
-                    onPress={() => {
-                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-                      setMealItems([]);
-                    }}>
-                    <Trash2 size={12} color='#ef4444' strokeWidth={2.2} />
-                    <Text style={[S.clearBtnText, { fontFamily: fontBold }]}>{t('Calculator.clearAll')}</Text>
-                  </TouchableOpacity>
-                )}
-
-                {mealItems.length === 0 ? (
-                  <View style={S.emptyMeal}>
-                    <UtensilsCrossed size={36} color='#cbd5e1' strokeWidth={1.5} />
-                    <Text style={[S.emptyMealTitle, { fontFamily: fontBold }]}>{t('Calculator.noFoods')}</Text>
-                    <Text style={[S.emptyMealSub, { fontFamily: fontMedium }]}>{t('Calculator.noFoodsSub')}</Text>
-                  </View>
-                ) : (
-                  <>
-                    {mealItems.map(item => {
-                      const food = findFood(item.id);
-                      if (!food) return null;
-                      return <MealItemRow key={item.id} item={item} food={food} onUpdateQty={updateQty} onRemove={removeItem} isRTL={isRTL} fontMedium={fontMedium} fontBold={fontBold} />;
-                    })}
-
-                    {/* Totals */}
-                    <View style={[S.mealTotalsBox, { backgroundColor: COLORS.primary[50], overflow: 'hidden' }]}>
-                      <Text style={[S.mealTotalsTitle, { fontFamily: fontBold, textAlign: isRTL ? 'right' : 'left' }]}>{t('Calculator.totals')}</Text>
-                      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[2], marginBottom: SPACING[3] }}>
-                        {[
-                          [mealTotals.kcal, 'kcal', '#f97316'],
-                          [`${mealTotals.p}g`, t('Calculator.protein'), COLORS.primary[500]],
-                          [`${mealTotals.c}g`, t('Calculator.carbs'), '#f59e0b'],
-                          [`${mealTotals.f}g`, t('Calculator.fat'), '#ec4899'],
-                        ].map(([v, l, color]) => (
-                          <View key={l} style={[S.totalChip, { flex: 1, borderColor: `${color}25` }]}>
-                            <Text style={[S.totalChipVal, { fontFamily: fontBold, color }]}>{v}</Text>
-                            <View style={[S.totalChipBar, { backgroundColor: color }]} />
-                            <Text style={[S.totalChipLbl, { fontFamily: fontMedium }]}>{l}</Text>
-                          </View>
-                        ))}
-                      </View>
-                      <MacroBar protein={mealTotals.p} carbs={mealTotals.c} fat={mealTotals.f} />
-                    </View>
-                  </>
-                )}
-              </SectionCard>
-            </View>
+              {result ? <Result result={result} onSave={save} saved={savedKey === thisKey} /> : null}
+            </>
+          ) : (
+            <MealTab items={items} setItems={setItems} labels={labels} food={food} setFood={setFood} qty={qty} setQty={setQty} onSearch={() => setSearching(true)} />
           )}
         </View>
       </ScrollView>
 
-      {/* Food search modal */}
-      <FoodSearchModal
-        visible={foodSearchOpen}
-        foods={DEFAULT_FOODS}
+      <FoodSheet
+        visible={searching}
+        onClose={() => setSearching(false)}
+        labels={labels}
         onPick={f => {
-          setSelectedFood(f);
-          if (f.unit === 'piece' && (!qty || qtyN <= 0)) setQty('1');
-          setFoodSearchOpen(false);
+          setFood(f);
+          setQty(f.unit === 'piece' ? '1' : String(f.per));
+          setSearching(false);
         }}
-        onClose={() => setFoodSearchOpen(false)}
-        isRTL={isRTL}
-        fontMedium={fontMedium}
-        fontBold={fontBold}
-        t={t}
       />
-    </SafeAreaView>
+      <SavedSheet visible={savedOpen} onClose={() => setSavedOpen(false)} list={calcs.list} onUse={use} sync={sync} labels={labels} />
+      {choices}
+    </View>
   );
 }
 
-/* ════════════════════════════════════════════════════════════════════════════
-   Styles
-════════════════════════════════════════════════════════════════════════════ */
-const S = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: NEU_PAGE },
-  // 8. Add these two styles to StyleSheet.create({}):
-  validationBox: {
-    gap: SPACING[2],
-    alignItems: 'flex-start',
-    backgroundColor: '#fef2f2',
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: '#fecaca',
-    padding: SPACING[3],
-  },
-  validationText: {
-    fontSize: 12,
-    color: '#dc2626',
-    lineHeight: 18,
-    flex: 1,
-  },
-  /* header */
-  headerWrap: {
-    margin: SPACING[4],
-    marginBottom: SPACING[2],
-    borderRadius: RADIUS['2xl'],
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
-    shadowColor: '#1e3a8a',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.35,
-    shadowRadius: 18,
-    elevation: 12,
-  },
-  headerGradient: {
-    borderRadius: RADIUS['2xl'],
-  },
-  headerOrb1: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    top: -140,
-    start: -80,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-  },
-  headerOrb2: {
-    position: 'absolute',
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    bottom: -80,
-    end: -60,
-    backgroundColor: 'rgba(255,255,255,0.04)',
-  },
-  headerTitleRow: {
-    alignItems: 'center',
-    paddingHorizontal: SPACING[4],
-    paddingTop: SPACING[4],
-    paddingBottom: SPACING[3],
-    gap: SPACING[3],
-  },
-  headerIconWrap: {
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.lg,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    borderWidth: 1.3,
-    borderColor: 'rgba(255,255,255,0.4)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    shadowColor: COLORS.primary[900],
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    shadowOffset: { width: 2, height: 3 },
-    elevation: 5,
-  },
-  headerTitle: { fontSize: 20, color: '#fff', letterSpacing: -0.3, lineHeight: 24 },
-  headerSubtitle: { fontSize: 10, color: 'rgba(255,255,255,0.5)', marginTop: 2 },
-  headerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: SPACING[3],
-    paddingVertical: SPACING[2],
-    borderRadius: RADIUS.lg,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1.2,
-    borderColor: 'rgba(255,255,255,0.28)',
-    flexShrink: 0,
-  },
-  headerBtnText: { fontSize: 11, color: '#fff' },
-
-  /* stat cards */
-  statRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: SPACING[4],
-    paddingBottom: SPACING[4],
-    marginTop: SPACING[1],
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: RADIUS['2xl'],
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-    backgroundColor: 'rgba(255,255,255,0.11)',
-  },
-  statCardAccent: { height: 2.5 },
-  statCardBody: { padding: SPACING[3], gap: 4 },
-  statCardBottom: { height: 1 },
-  statIconWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: RADIUS.lg,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statValue: { fontSize: 22, color: '#fff', lineHeight: 24 },
-  statLabelSmall: {
-    fontSize: 7,
-    textTransform: 'uppercase',
-    letterSpacing: 0.9,
-    color: 'rgba(255,255,255,0.5)',
-    marginBottom: 3,
-  },
-
-  /* tabs */
-  tabBar: {
-    backgroundColor: NEU_BG,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
-  },
-  tab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING[2],
-    paddingVertical: SPACING[3],
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  tabActive: {},
-  tabText: { fontSize: 12, color: '#94a3b8' },
-  tabTextActive: { color: COLORS.primary[600] },
-  tabIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    start: 0,
-    end: 0,
-    height: 2,
-    backgroundColor: COLORS.primary[500],
-  },
-  tabBadge: {
-    position: 'absolute',
-    top: 8,
-    end: 16,
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: COLORS.primary[500],
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tabBadgeText: { fontSize: 9, color: '#fff' },
-
-  /* scroll */
-  scrollView: { flex: 1 },
-  scrollContent: { padding: SPACING[4], gap: SPACING[4] },
-
-  /* section card */
-  sectionCard: {
-    ...neuRaisedStyle(NEU_BG, 0.9, RADIUS['2xl']),
-  },
-  sectionHeader: {
-    alignItems: 'center',
-    gap: SPACING[3],
-    paddingHorizontal: SPACING[4],
-    paddingVertical: SPACING[3],
-    borderBottomWidth: 1,
-    borderBottomColor: '#f8fafc',
-  },
-  sectionIconWrap: {
-    width: 38,
-    height: 38,
-    borderRadius: RADIUS.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.06)',
-  },
-  sectionTitle: { fontSize: 15, color: '#0f172a', fontWeight: '600' },
-  sectionSubtitle: { fontSize: 13, color: '#94a3b8', marginTop: 1, fontWeight: '600' },
-  sectionBody: { padding: SPACING[4], gap: SPACING[3] },
-
-  /* sex toggle */
-  sexToggleWrap: {
-    overflow: 'hidden',
-    ...neuInsetStyle(NEU_BG, RADIUS.xl),
-  },
-  sexToggleBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 11,
-  },
-  sexToggleTxt: { fontSize: 13 },
-
-  /* fields — inputs = inset (pressed), dropdowns = raised (3D out) */
-  fieldWrap: { gap: SPACING[1] + 2 },
-  fieldLabel: { fontSize: 11, color: '#64748b', letterSpacing: 0.4 },
-  fieldInputShell: {
-    alignItems: 'center',
-    height: 46,
-    paddingHorizontal: SPACING[3],
-  },
-  fieldInputFocusedBorder: {
-    borderColor: COLORS.primary[400],
-  },
-  fieldInputWrap: {
-    alignItems: 'center',
-    height: 46,
-    paddingHorizontal: SPACING[3],
-    ...neuInsetStyle(NEU_BG, RADIUS.lg),
-  },
-  fieldInputFocused: {
-    borderColor: COLORS.primary[400],
-  },
-  fieldInput: { fontSize: 14, color: '#1e293b', height: '100%', paddingVertical: 0 },
-  selectText: { fontSize: 14, marginEnd: 4 },
-  selectTextFilled: { color: '#1e293b' },
-  selectTextEmpty: { color: '#94a3b8' },
-
-  /* calculate button */
-  calculateBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING[2],
-    height: 50,
-    borderRadius: RADIUS.xl,
-    marginTop: SPACING[1],
-    shadowColor: '#4338ca',
-    shadowOpacity: 0.35,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  calculateBtnText: { fontSize: 15, color: '#fff', letterSpacing: 0.2 },
-
-  /* progress */
-  progressWrap: { flexDirection: 'row', alignItems: 'center', gap: SPACING[3] },
-  progressTrack: {
-    flex: 1,
-    height: 6,
-    backgroundColor: '#f1f5f9',
-    borderRadius: RADIUS.full,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-  progressFill: {
-    height: '100%',
-    backgroundColor: COLORS.primary[500],
-    borderRadius: RADIUS.full,
-  },
-  progressLabel: { fontSize: 11, color: '#94a3b8', minWidth: 32, textAlign: 'right' },
-
-  /* target banner */
-  targetBanner: {
-    borderRadius: RADIUS['2xl'],
-    padding: SPACING[5],
-    paddingVertical: SPACING[2],
-    overflow: 'hidden',
-    position: 'relative',
-    shadowColor: '#4338ca',
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  targetBannerOrb: {
-    position: 'absolute',
-    width: 160,
-    height: 160,
-    borderRadius: 80,
-    top: -80,
-    end: -40,
-    backgroundColor: 'rgba(255,255,255,0.07)',
-  },
-  targetBannerLabel: { fontSize: 12, color: 'rgba(255,255,255,0.7)', marginBottom: 4 },
-  targetBannerValue: { fontSize: 44, color: '#fff', letterSpacing: -2 },
-  targetBannerUnit: { fontSize: 18, color: '#fff', letterSpacing: -0.5 },
-  targetBannerHint: { fontSize: 12, color: 'rgba(255,255,255,0.6)' },
-
-  /* macro chip */
-  macroChip: {
-    flex: 1,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    padding: SPACING[3],
-    alignItems: 'center',
-    gap: 2,
-  },
-  macroChipValue: { fontSize: 18, letterSpacing: -0.5 },
-  macroChipDivider: { width: 20, height: 2, borderRadius: 1, marginVertical: 2 },
-  macroChipLabel: { fontSize: 9, letterSpacing: 0.5, opacity: 0.8 },
-
-  /* macro bar */
-  macroBarTrack: {
-    flexDirection: 'row',
-    height: 8,
-    borderRadius: RADIUS.full,
-    overflow: 'hidden',
-    gap: 2,
-    marginTop: SPACING[2],
-  },
-  macroBarSegment: { height: '100%', borderRadius: RADIUS.full },
-  macroBarLegend: { flexDirection: 'row', justifyContent: 'center', gap: SPACING[4], marginTop: SPACING[2] },
-  macroLegendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  macroLegendDot: { width: 8, height: 8, borderRadius: 4 },
-  macroLegendText: { fontSize: 10, color: '#64748b' },
-
-  /* detail card */
-  detailCard: {
-    padding: SPACING[3],
-    gap: 4,
-    alignItems: 'flex-start',
-    ...neuRaisedStyle(NEU_BG, 0.5, RADIUS.lg),
-  },
-  detailCardValue: { fontSize: 15, color: '#0f172a', marginTop: 2 },
-  detailCardLabel: { fontSize: 10, color: '#94a3b8' },
-
-  /* tip */
-  tipBox: {
-    gap: SPACING[2],
-    alignItems: 'flex-start',
-    backgroundColor: '#fffbeb',
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: '#fef3c7',
-    padding: SPACING[3],
-  },
-  tipText: { fontSize: 12, color: '#92400e', lineHeight: 18, flex: 1 },
-
-  /* sheet */
-  sheetOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.45)',
-    justifyContent: 'flex-end',
-  },
-  sheetCard: {
-    backgroundColor: NEU_BG,
-    borderTopLeftRadius: RADIUS['3xl'],
-    borderTopRightRadius: RADIUS['3xl'],
-    maxHeight: '78%',
-    borderWidth: 1.5,
-    borderTopColor: 'rgba(255,255,255,0.95)',
-    borderStartColor: 'rgba(255,255,255,0.88)',
-    borderBottomColor: 'rgba(100,116,139,0.22)',
-    borderEndColor: 'rgba(100,116,139,0.18)',
-    shadowColor: '#64748b',
-    shadowOpacity: 0.42,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: -6 },
-    elevation: 20,
-  },
-  sheetHandle: {
-    width: 36,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: '#e2e8f0',
-    alignSelf: 'center',
-    marginTop: SPACING[3],
-    marginBottom: SPACING[1],
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING[5],
-    paddingVertical: SPACING[3],
-    borderBottomWidth: 1,
-    borderBottomColor: '#f8fafc',
-  },
-  sheetTitle: { fontSize: 15, color: '#0f172a' },
-  sheetClose: {
-    width: 30,
-    height: 30,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheetOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING[5],
-    paddingVertical: SPACING[4],
-    borderBottomWidth: 1,
-    borderBottomColor: '#f8fafc',
-  },
-  sheetOptionActive: { backgroundColor: '#eff6ff' },
-  sheetOptionText: { fontSize: 13, color: '#475569', flex: 1, marginEnd: SPACING[2] },
-  sheetOptionTextActive: { color: COLORS.primary[700] },
-
-  /* food search */
-  searchInputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING[2],
-    marginHorizontal: SPACING[4],
-    marginVertical: SPACING[3],
-    ...neuInsetStyle(NEU_BG, RADIUS.xl),
-    paddingHorizontal: SPACING[3],
-    height: 46,
-  },
-  searchInput: { flex: 1, height: 46, fontSize: 14, color: '#1e293b' },
-  searchEmpty: { alignItems: 'center', paddingVertical: SPACING[12], gap: SPACING[3] },
-  searchEmptyText: { fontSize: 13, color: '#94a3b8' },
-  listSep: { height: 1, backgroundColor: '#f8fafc', marginHorizontal: SPACING[4] },
-  foodResultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING[3],
-    paddingHorizontal: SPACING[4],
-    paddingVertical: SPACING[3],
-  },
-  foodResultIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#eff6ff',
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  foodResultName: { fontSize: 13, color: '#1e293b', marginBottom: 2 },
-  foodResultMeta: { fontSize: 10, color: '#94a3b8' },
-
-  /* food search trigger */
-  foodSearchTrigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING[2],
-    height: 46,
-    paddingHorizontal: SPACING[3],
-    ...neuInsetStyle(NEU_BG, RADIUS.lg),
-  },
-  foodSearchTriggerText: { fontSize: 13, color: '#94a3b8' },
-  foodSearchTriggerFilled: { color: '#1e293b' },
-
-  /* selected food */
-  selectedFoodCard: {
-    borderRadius: RADIUS.xl,
-    borderWidth: 1.5,
-    borderColor: '#bfdbfe',
-    backgroundColor: '#f8fbff',
-    padding: SPACING[3],
-  },
-  selectedFoodChip: {
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    padding: SPACING[2],
-    alignItems: 'center',
-    gap: 2,
-  },
-  selectedFoodChipVal: { fontSize: 15, letterSpacing: -0.3 },
-  selectedFoodChipLbl: { fontSize: 9, opacity: 0.8 },
-
-  qtyInput: {
-    height: 46,
-    paddingHorizontal: SPACING[3],
-    fontSize: 14,
-    color: '#1e293b',
-    ...neuInsetStyle(NEU_BG, RADIUS.lg),
-  },
-  addFoodBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 5,
-    height: 46,
-    paddingHorizontal: SPACING[4],
-    borderRadius: RADIUS.lg,
-  },
-  addFoodBtnText: { fontSize: 13, color: '#fff' },
-
-  emptyFoodHint: {
-    alignItems: 'center',
-    paddingVertical: SPACING[6],
-    gap: SPACING[2],
-    borderRadius: RADIUS.xl,
-    borderWidth: 1.5,
-    borderColor: '#f1f5f9',
-    borderStyle: 'dashed',
-    backgroundColor: '#fafafa',
-  },
-  emptyFoodHintText: { fontSize: 13, color: '#94a3b8' },
-
-  /* meal list */
-  clearBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: SPACING[3],
-    paddingVertical: SPACING[2],
-    borderRadius: RADIUS.lg,
-    backgroundColor: '#fff5f5',
-    borderWidth: 1,
-    borderColor: '#fecaca',
-    alignSelf: 'flex-end',
-  },
-  clearBtnText: { fontSize: 11, color: '#ef4444' },
-  emptyMeal: { alignItems: 'center', paddingVertical: SPACING[10], gap: SPACING[2] },
-  emptyMealTitle: { fontSize: 14, color: '#64748b' },
-  emptyMealSub: { fontSize: 12, color: '#94a3b8' },
-
-  mealItemRow: { borderBottomWidth: 1, borderBottomColor: '#f8fafc', paddingVertical: SPACING[3] },
-  mealItemHeader: { alignItems: 'center', gap: SPACING[3], marginBottom: SPACING[2] },
-  mealItemIconWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#eff6ff',
-    borderWidth: 1,
-    borderColor: '#bfdbfe',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mealItemName: { fontSize: 13, color: '#0f172a', marginBottom: 2 },
-  mealItemMeta: { fontSize: 10, color: '#94a3b8' },
-  mealItemRemove: {
-    width: 34,
-    height: 34,
-    borderRadius: RADIUS.md,
-    backgroundColor: '#fff5f5',
-    borderWidth: 1,
-    borderColor: '#fecaca',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  mealItemFooter: { alignItems: 'center', gap: SPACING[2] },
-
-  stepperWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    overflow: 'hidden',
-  },
-  stepperBtn: {
-    width: 36,
-    height: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#f8fafc',
-  },
-  stepperBtnPlus: { overflow: 'hidden', position: 'relative' },
-  stepperInput: {
-    width: 56,
-    height: 38,
-    textAlign: 'center',
-    fontSize: 13,
-    color: '#1e293b',
-    backgroundColor: '#fff',
-    borderStartWidth: 1,
-    borderEndWidth: 1,
-    borderColor: '#e2e8f0',
-  },
-
-  mealItemMacros: { flex: 1, gap: 4, flexWrap: 'wrap' },
-  miniChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-  },
-  miniChipVal: { fontSize: 10 },
-  miniChipLbl: { fontSize: 9, opacity: 0.75 },
-
-  /* meal totals */
-  mealTotalsBox: {
-    borderRadius: RADIUS.xl,
-    padding: SPACING[4],
-    overflow: 'hidden',
-    position: 'relative',
-    borderWidth: 1,
-    borderColor: '#dbeafe',
-    marginTop: SPACING[2],
-  },
-  mealTotalsTitle: {
-    fontSize: 11,
-    color: COLORS.primary[600],
-    letterSpacing: 0.8,
-    marginBottom: SPACING[3],
-    textTransform: 'uppercase',
-  },
-  totalChip: {
-    alignItems: 'center',
-    padding: SPACING[2],
-    backgroundColor: '#fff',
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-    gap: 3,
-  },
-  totalChipVal: { fontSize: 15, letterSpacing: -0.3 },
-  totalChipBar: { width: 16, height: 2, borderRadius: 1 },
-  totalChipLbl: { fontSize: 9, color: '#94a3b8' },
-});

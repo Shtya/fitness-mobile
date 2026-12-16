@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cleanAnswers, fieldOn, missingRequired, reportTarget, sectionOrder, toNumber } from './weeklyReportForm.js';
+import { cleanAnswers, fieldOn, filledOnly, missingRequired, reportTarget, sectionOrder, toNumber } from './weeklyReportForm.js';
 
 const config = {
 	groupOrder: ['photos', 'g1', 'diet'],
@@ -32,4 +32,8 @@ test('a tapped notification opens the right place', () => {
 	assert.equal(reportTarget({ type: 'weekly_report_reminder' }).report.tab, 'new');
 	assert.equal(reportTarget({ type: 'reminder' }), null);
 	assert.equal(reportTarget(undefined), null);
+});
+
+test('a blank size is left out, so it never erases what the profile has for that day', () => {
+  assert.deepEqual(filledOnly({ date: '2026-12-16', weight: 70, waist: null, chest: '', hips: 0 }), { date: '2026-12-16', weight: 70, hips: 0 });
 });

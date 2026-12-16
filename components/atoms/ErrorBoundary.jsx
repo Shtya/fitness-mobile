@@ -1,11 +1,16 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { RADIUS, UI, themed } from '../../helpers/theme';
+import { TenantThemeContext } from '../../context/TenantThemeContext';
+import Logger from '../../helpers/logger';
 
 /**
  * Catch render crashes so store builds don't die on a blank screen.
  * Async errors still need Sentry / global handlers separately.
  */
 export default class ErrorBoundary extends React.Component {
+  static contextType = TenantThemeContext;
+
   constructor(props) {
     super(props);
     this.state = { hasError: false, message: '' };
@@ -20,7 +25,7 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, info) {
     if (__DEV__) {
-      console.error('[ErrorBoundary]', error, info?.componentStack);
+      Logger.error('[ErrorBoundary]', error, info?.componentStack);
     }
   }
 
@@ -32,7 +37,7 @@ export default class ErrorBoundary extends React.Component {
     if (this.state.hasError) {
       return (
         <View style={styles.wrap}>
-          <Text style={styles.title}>So7baFit</Text>
+          <Text style={styles.title}>{this.context?.appName}</Text>
           <Text style={styles.body}>
             The app hit an unexpected error. You can try again — if it keeps happening, restart the app.
           </Text>
@@ -47,42 +52,43 @@ export default class ErrorBoundary extends React.Component {
   }
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 28,
-    backgroundColor: '#F7F9FC',
+    backgroundColor: UI.page,
   },
   title: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#0f172a',
+    color: UI.text,
     marginBottom: 10,
   },
   body: {
     fontSize: 14,
     lineHeight: 21,
-    color: '#64748b',
+    color: UI.textSub,
     textAlign: 'center',
     marginBottom: 18,
   },
   dev: {
     fontSize: 12,
-    color: '#b91c1c',
+    color: UI.dangerInk,
     textAlign: 'center',
     marginBottom: 14,
   },
   btn: {
-    backgroundColor: '#2F55D4',
+    backgroundColor: UI.buttonColors[0],
+    ...UI.buttonBorder,
     paddingHorizontal: 22,
     paddingVertical: 12,
-    borderRadius: 12,
+    borderRadius: RADIUS.button,
   },
   btnText: {
-    color: '#fff',
+    color: UI.onButton,
     fontWeight: '700',
     fontSize: 14,
   },
-});
+}));

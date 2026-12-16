@@ -4,6 +4,14 @@
  * Mobile UI uses: active, notes, sound
  */
 
+export const phoneZone = () => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo';
+  } catch {
+    return 'Africa/Cairo';
+  }
+};
+
 export function normalizeSchedule(s = {}) {
   return {
     mode: s.mode || 'daily',
@@ -13,7 +21,7 @@ export function normalizeSchedule(s = {}) {
     prayer: s.prayer || null,
     startDate: s.startDate ?? null,
     endDate: s.endDate || null,
-    timezone: s.timezone || 'Africa/Cairo',
+    timezone: s.timezone || phoneZone(),
     exdates: s.exdates || [],
     rrule: s.rrule || '',
   };
@@ -21,12 +29,7 @@ export function normalizeSchedule(s = {}) {
 
 export function apiToUiReminder(apiRem) {
   if (!apiRem) return null;
-  const soundId = apiRem?.sound?.id || apiRem?.soundSettings?.id || 'chime';
-  const volume = Number.isFinite(apiRem?.sound?.volume)
-    ? apiRem.sound.volume
-    : Number.isFinite(apiRem?.soundSettings?.volume)
-      ? apiRem.soundSettings.volume
-      : 0.8;
+  const sound = apiRem.sound || apiRem.soundSettings;
 
   return {
     id: apiRem.id,
@@ -36,7 +39,7 @@ export function apiToUiReminder(apiRem) {
     active: apiRem.isActive ?? apiRem.active ?? true,
     isCompleted: !!apiRem.isCompleted,
     priority: apiRem.priority || 'normal',
-    sound: { id: soundId, volume },
+    sound: { id: sound?.id || 'chime', volume: Number.isFinite(sound?.volume) ? sound.volume : 0.8 },
     schedule: normalizeSchedule(apiRem.schedule),
     reminderTime: apiRem.reminderTime || null,
     metrics: apiRem.metrics || { streak: 0, doneCount: 0, skipCount: 0, lastAckAt: null },
@@ -45,22 +48,18 @@ export function apiToUiReminder(apiRem) {
   };
 }
 
-/** Payload accepted by backend create/update (notes + active + sound) */
+/** Payload accepted by backend create/update: only the fields that are given. */
 export function uiToApiReminder(ui) {
-  const s = normalizeSchedule(ui?.schedule);
-  return {
-    title: (ui?.title || '').trim(),
-    notes: ui?.notes || '',
-    type: ui?.type || 'custom',
-    active: ui?.active ?? true,
-    completed: !!ui?.isCompleted,
-    priority: ui?.priority || 'normal',
-    sound: {
-      id: ui?.sound?.id || 'chime',
-      volume: typeof ui?.sound?.volume === 'number' ? ui.sound.volume : 0.8,
-    },
-    schedule: s,
-  };
+  const out = {};
+  if (ui.title !== undefined) out.title = String(ui.title).trim();
+  if (ui.notes !== undefined) out.notes = ui.notes || '';
+  if (ui.type !== undefined) out.type = ui.type || 'custom';
+  if (ui.active !== undefined) out.active = ui.active;
+  if (ui.isCompleted !== undefined) out.completed = !!ui.isCompleted;
+  if (ui.priority !== undefined) out.priority = ui.priority || 'normal';
+  if (ui.sound !== undefined) out.sound = { id: ui.sound?.id || 'chime', volume: typeof ui.sound?.volume === 'number' ? ui.sound.volume : 0.8 };
+  if (ui.schedule !== undefined) out.schedule = normalizeSchedule(ui.schedule);
+  return out;
 }
 
 export function mapReminderList(list) {

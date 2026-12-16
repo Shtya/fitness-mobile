@@ -8,9 +8,9 @@ import {
   Easing,
   StyleSheet,
 } from 'react-native';
-import { COLORS, RADIUS, getFontObject } from '../../helpers/theme';
+import { COLORS, RADIUS, getFontObject, withAlpha, UI, themed } from '../../helpers/theme';
 import { useTranslation } from '../../helpers/i18n';
-import { neuRaisedStyle, NEU_BG } from '../../helpers/NeuRaised';
+import { neuRaisedStyle, NEU_BG, softStyle } from '../../helpers/NeuRaised';
 import { useTenantTheme } from '../../context/TenantThemeContext';
 
 const SIZE = {
@@ -91,10 +91,10 @@ export default function StatsCard({
     ? { activeOpacity: 1, onPressIn: handlePressIn, onPressOut: handlePressOut, onPress: handlePress }
     : {};
 
-  const iconColor = onPrimary ? 'rgba(255,255,255,0.85)' : palette.primaryDark || COLORS.primary[600];
-  const labelColor = onPrimary ? 'rgba(255,255,255,0.7)' : palette.muted || COLORS.lightMuted;
-  const valueColor = onPrimary ? '#fff' : palette.text || COLORS.lightText;
-  const subColor = onPrimary ? 'rgba(255,255,255,0.5)' : palette.muted || COLORS.lightMuted;
+  const iconColor = onPrimary ? withAlpha(UI.onHeader, 0.85) : palette.primaryDark || COLORS.primary.ink;
+  const labelColor = onPrimary ? withAlpha(UI.onHeader, 0.7) : palette.muted || COLORS.lightMuted;
+  const valueColor = onPrimary ? UI.onHeader : palette.text || COLORS.lightText;
+  const subColor = onPrimary ? withAlpha(UI.onHeader, 0.5) : palette.muted || COLORS.lightMuted;
 
   return (
     <Animated.View
@@ -120,7 +120,9 @@ export default function StatsCard({
                   getFontObject('black', isRTL),
                   { color: valueColor, textAlign: isRTL ? 'right' : 'left' },
                 ]}
-                numberOfLines={1}>
+                numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}>
                 {value}
               </Text>
               <Text
@@ -129,7 +131,9 @@ export default function StatsCard({
                   getFontObject('bold', isRTL),
                   { color: labelColor, textAlign: isRTL ? 'right' : 'left' },
                 ]}
-                numberOfLines={1}>
+                numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}>
                 {label}
               </Text>
             </View>
@@ -163,7 +167,9 @@ export default function StatsCard({
                   textAlign: isRTL ? 'right' : 'left',
                 },
               ]}
-              numberOfLines={1}>
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}>
               {label}
             </Text>
             {Icon ? <Icon size={sz.icon} color={iconColor} strokeWidth={2.2} /> : null}
@@ -181,7 +187,9 @@ export default function StatsCard({
                 marginTop: 6,
               },
             ]}
-            numberOfLines={1}>
+            numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}>
             {value}
           </Text>
 
@@ -199,7 +207,9 @@ export default function StatsCard({
                   marginTop: 2,
                 },
               ]}
-              numberOfLines={1}>
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}>
               {subtext}
             </Text>
           ) : (
@@ -236,13 +246,14 @@ export function StatsRow({ children, padded = true, showDivider = false, style }
 }
 
 export function StatsGrid({ items = [], columns = 2, padded = true, style }) {
+  const { isRTL } = useTranslation();
   const rows = [];
   for (let i = 0; i < items.length; i += columns) rows.push(items.slice(i, i + columns));
 
   return (
     <View style={[{ paddingHorizontal: padded ? 16 : 0, gap: 12 }, style]}>
       {rows.map((row, ri) => (
-        <View key={ri} style={{ flexDirection: 'row', gap: 12 }}>
+        <View key={ri} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 12 }}>
           {row.map((item, ci) => (
             <StatsCard
               key={item.key ?? `${ri}-${ci}`}
@@ -261,7 +272,7 @@ export function StatsGrid({ items = [], columns = 2, padded = true, style }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: {
     borderRadius: RADIUS.xl,
   },
@@ -274,11 +285,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     borderRadius: RADIUS.xl,
   },
-  compactOnPrimary: {
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
-  },
+  /** A read-only number sits in the header; what can be pressed stands out of it. */
+  compactOnPrimary: softStyle(false, { on: 'header', size: 'sm', radius: RADIUS.xl }),
   compactIcon: {
     width: 28,
     height: 28,
@@ -288,9 +296,7 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   compactIconOnPrimary: {
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.28)',
+    backgroundColor: withAlpha(UI.onHeader, 0.16),
   },
   compactText: {
     flex: 1,
@@ -298,11 +304,11 @@ const styles = StyleSheet.create({
   },
   compactValue: {
     fontSize: 15,
-    lineHeight: 18,
+    lineHeight: 24,
   },
   compactLabel: {
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: 10.5,
+    lineHeight: 17,
     marginTop: 1,
   },
   /**
@@ -311,9 +317,9 @@ const styles = StyleSheet.create({
    * elevation on translucent fills draw a sharp inner rectangle on Android.
    */
   cardOnPrimary: {
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    backgroundColor: withAlpha(UI.onHeader, 0.16),
     borderWidth: 1.3,
-    borderColor: 'rgba(255,255,255,0.30)',
+    borderColor: withAlpha(UI.onHeader, 0.3),
     overflow: 'hidden',
   },
   bevelTop: {
@@ -322,7 +328,7 @@ const styles = StyleSheet.create({
     start: 0,
     end: 0,
     height: 1.3,
-    backgroundColor: 'rgba(255,255,255,0.45)',
+    backgroundColor: withAlpha(UI.onHeader, 0.45),
   },
   bevelBottom: {
     position: 'absolute',
@@ -330,7 +336,7 @@ const styles = StyleSheet.create({
     start: 0,
     end: 0,
     height: 1.3,
-    backgroundColor: 'rgba(15,48,120,0.35)',
+    backgroundColor: withAlpha(UI.headerShadow, 0.35),
   },
   cardDefault: {
     ...neuRaisedStyle(NEU_BG, 1.05, RADIUS.xl),
@@ -356,6 +362,6 @@ const styles = StyleSheet.create({
     width: 1,
     height: '60%',
     alignSelf: 'center',
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: withAlpha(UI.onHeader, 0.1),
   },
-});
+}));

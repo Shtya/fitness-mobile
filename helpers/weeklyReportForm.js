@@ -83,6 +83,9 @@ export function missingRequired(config, { cardio, wantSpecific, sleepHours, prog
 }
 
 /** Number from a phone keypad: Arabic digits and a comma decimal included. Empty or invalid gives null. */
+/** Without the blanks. The profile keeps one row a day and writes over it, so a blank would erase what is there. */
+export const filledOnly = sizes => Object.fromEntries(Object.entries(sizes).filter(([, v]) => v !== null && v !== undefined && v !== ''));
+
 export function toNumber(value) {
 	const text = String(value ?? '').trim()
 		.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660)

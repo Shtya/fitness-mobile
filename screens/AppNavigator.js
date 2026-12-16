@@ -4,14 +4,12 @@ import {
   TouchableOpacity,
   Animated,
   Dimensions,
-  Pressable,
   Text,
   StyleSheet,
   Image,
   Platform,
   Easing,
   StatusBar,
-  AppState,
   BackHandler,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,47 +18,59 @@ import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { useGlobal } from '../components/atoms/GlobalProvider.jsx';
 import CacheManager from '../helpers/cacheManager';
-import { reportTarget } from '../helpers/weeklyReportForm';
+import { useKeyboardOpen } from '../helpers/useKeyboard';
 import NotificationService from '../helpers/NotificationService';
-import { acquireChatSocket, releaseChatSocket } from '../helpers/chatSocket';
+import { tapTarget } from '../helpers/notificationTarget';
+import { startLiveData } from '../helpers/liveData';
+import { useChat } from '../helpers/chatStore';
+import { useInbox } from '../helpers/inboxStore';
+import InAppNotice from '../components/atoms/InAppNotice';
+import SoftAlertHost from '../components/atoms/SoftAlert';
 import { sessionTeardown } from '../helpers/sessionTeardown';
-import { saveUser } from './workouts/useUser';
-import { NotificationProviderState, useNotificationsState } from '../context/NotificationContext';
-import { SPACING, getFont } from '../helpers/theme';
-import { NeuRaised, NEU_BG, NEU_DARK, NEU_PAGE } from '../helpers/NeuRaised';
+import { saveUser, useUserId } from './workouts/useUser';
+import { RADIUS, UI, getFont, readableOn } from '../helpers/theme';
+import BrandLogo from '../components/atoms/BrandLogo';
+import { NEU_PAGE, NEU_SOFT, Soft, SoftButton, softGround, softStyle } from '../helpers/NeuRaised';
 import { useTenantTheme, withAlpha } from '../context/TenantThemeContext';
+import { readableText } from '../helpers/brandTheme';
 import { useTranslation } from '../helpers/i18n';
-import { Menu, X, BarChart2, ChefHat, Bell, UserCircle, LogOut, Dumbbell, MessageCircle, CalendarDays, UtensilsCrossed, Mail, Globe, ClipboardList, Settings, Calculator } from 'lucide-react-native';
+import { Menu, X, BarChart2, ChefHat, Bell, UserCircle, LogOut, Dumbbell, MessageCircle, CalendarDays, UtensilsCrossed, Mail, Globe, ClipboardList, Settings, Calculator, Moon, Sun, Wallet } from 'lucide-react-native';
+import { Alert } from '../components/atoms/SoftAlert';
  
 import MyWorkoutsScreen from './workouts/MyWorkoutsScreen';
 import MyNutritionScreen from './nutrition/MyNutritionScreen';
+import { refreshNutrition, startNutrition } from './nutrition/nutritionStore';
 import ChatScreen from './chat/ChatScreen';
 import CalculatorScreen from './calculator/CalorieCalculatorScreen';
 import RecipesScreen from './recipes/RecipesScreen';
+import WalletScreen from './money/WalletScreen';
 import StatsScreen from './dashboard/StatsScreen';
 import NotificationSettingsScreen from './notification/NotificationSettingsScreen.jsx';
 import ProfileScreen from './profile/ProfileScreen';
 import WeeklyReportScreen from './report/WeeklyReportScreen.jsx';
 
-import apiClient from '../helpers/apiClient';
 import { router } from 'expo-router';
 import WorkspaceScreen from './workspace/WorkspaceScreen';
 import RemindersScreen from './reminders/remindersScreen.jsx';
 import NotificationScreen from './notification/NotificationScreen.jsx';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fetchCurrentUser } from '../helpers/currentUser';
+import { BAR_H, barBottom } from '../helpers/barSpace';
 
-const { width: SW } = Dimensions.get('window');
+const { width: SW, height: SH } = Dimensions.get('window');
+/** Short phones get a smaller menu wheel, so the account card above it still fits. */
+const SHORT = SH < 740;
 
 // ── Layout constants ──────────────────────────────────────────────────────────
-const BAR_H = 60;
-const BAR_W = Math.min(SW - 20, 350);
-const FAB_SZ = 58;
-const TAB_ICO_SZ = 44;
+const BAR_W = Math.min(SW - 20, 372);
+const FAB_SZ = 56;
+const FAB_WELL = FAB_SZ + 8;
 const TAB_GLYPH = 20;
 const ITEM_SZ = 48;
 const ITEM_GLYPH = 20;
-const RADIAL_R = 136;
-const LIFT = 156;
+const RADIAL_R = SHORT ? 112 : 136;
+const LIFT = SHORT ? 138 : 176;
+const ICON_SHIFT = 18; // an item is an icon over its label; this puts the icon itself on the ring
 const CLOSE_TOT_MS = 480;
 const HEADER_W = Math.min(SW * 0.9, 380);
 
@@ -83,17 +93,8 @@ function useBrand() {
   return ctx || palette;
 }
 
-function getTabGradients(b) {
-  return {
-    MyWorkouts: [b.primary, b.primaryDark],
-    Chat: [b.secondary, b.primary],
-    Workspace: [b.primary, b.secondary],
-    MyNutrition: [b.primaryDark, b.primary],
-  };
-}
-
-function getRadialItems(t, b) {
-  const items = [
+function getRadialItems(t, b, menu) {
+  const all = [
     { key: 'notifications', Icon: Mail, label: t('nav.notifications'), tint: b.info || b.primary },
     { key: 'ChatSettings', Icon: Settings, label: t('nav.notifSettings') || t('nav.chatSettings'), tint: b.muted || b.primary300 },
     { key: 'calculator', Icon: Calculator, label: t('nav.calculator'), tint: b.secondary },
@@ -102,26 +103,11 @@ function getRadialItems(t, b) {
     { key: 'WeeklyReport', Icon: ClipboardList, label: t('nav.weeklyReport'), tint: b.primaryDark },
     { key: 'MyRecipes', Icon: ChefHat, label: t('nav.recipes'), tint: b.warning },
     { key: 'MyReminders', Icon: Bell, label: t('nav.reminders'), tint: b.warning },
+    { key: 'MyWallet', Icon: Wallet, label: t('nav.wallet'), tint: b.success || b.primary },
   ];
+  const items = menu.filter(entry => entry.visible).map(entry => all.find(item => item.key === entry.key));
   const step = 360 / items.length;
   return items.map((item, i) => ({ ...item, angleDeg: -90 + i * step }));
-}
-
-function mixToward(hex, target, amount) {
-  try {
-    const parse = h => {
-      const r = String(h || '').replace('#', '');
-      const f = r.length === 3 ? r.split('').map(c => c + c).join('') : r;
-      const n = parseInt(f, 16);
-      return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
-    };
-    const a = parse(hex);
-    const t = parse(target);
-    const ch = v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0');
-    return `#${ch(a.r + (t.r - a.r) * amount)}${ch(a.g + (t.g - a.g) * amount)}${ch(a.b + (t.b - a.b) * amount)}`;
-  } catch {
-    return hex;
-  }
 }
 
 // ── Sidebar context ───────────────────────────────────────────────────────────
@@ -165,27 +151,20 @@ function UnreadBubble({ count }) {
         S.badge,
         {
           transform: [{ scale }],
-          backgroundColor: b.danger || '#ef4444',
-          borderColor: b.surface || '#fff',
-          shadowColor: b.danger || '#ef4444',
+          backgroundColor: b.danger,
+          borderColor: b.surface,
+          shadowColor: b.danger,
         },
       ]}>
-      <Text style={[S.badgeText, { color: b.onPrimary || '#fff' }]}>{n > 99 ? '99+' : String(n)}</Text>
+      <Text style={[S.badgeText, { color: b.onPrimary }]}>{n > 99 ? '99+' : String(n)}</Text>
     </Animated.View>
   );
 }
 
 // ── BarTab ────────────────────────────────────────────────────────────────────
 function BarTab({ tabKey, Icon, isActive, onPress, unread = 0, label }) {
-  const b = useBrand();
   const sc = useRef(new Animated.Value(1)).current;
-  const lift = useRef(new Animated.Value(isActive ? 1 : 0)).current;
-
-  useEffect(() => {
-    Animated.spring(lift, { toValue: isActive ? 1 : 0, useNativeDriver: true, speed: 16, bounciness: 6 }).start();
-  }, [isActive, lift]);
-
-  const ty = lift.interpolate({ inputRange: [0, 1], outputRange: [0, -6] });
+  const { isRTL } = useTranslation();
   const a11yLabel = unread > 0 ? `${label || tabKey}, ${unread}` : label || tabKey;
 
   return (
@@ -199,31 +178,23 @@ function BarTab({ tabKey, Icon, isActive, onPress, unread = 0, label }) {
       accessibilityLabel={a11yLabel}
       accessibilityState={{ selected: isActive }}
     >
-      <Animated.View style={[S.barTabInner, { transform: [{ scale: sc }, { translateY: ty }] }]}>
-        <View style={{ position: 'relative', overflow: 'visible' }}>
-          <View
-            style={[
-              S.tabBubble,
-              {
-                backgroundColor: isActive ? b.primary : NEU_BG,
-                shadowColor: isActive ? b.primary : NEU_DARK,
-                shadowOpacity: isActive ? 0.5 : 0.42,
-                shadowRadius: isActive ? 10 : 7,
-                shadowOffset: { width: 4, height: isActive ? 6 : 4 },
-                elevation: isActive ? 10 : 7,
-                borderWidth: 1.3,
-                borderTopColor: isActive ? 'rgba(255,255,255,0.4)' : 'rgba(255,255,255,0.95)',
-                borderStartColor: isActive ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.85)',
-                borderBottomColor: isActive ? 'rgba(15,48,120,0.35)' : 'rgba(100,116,139,0.22)',
-                borderEndColor: isActive ? 'rgba(15,48,120,0.25)' : 'rgba(100,116,139,0.18)',
-              },
-            ]}>
-            <Icon size={TAB_GLYPH} strokeWidth={isActive ? 2.3 : 1.9} color={isActive ? b.onPrimary : b.muted || b.primary300} />
-          </View>
-          <View style={{ position: 'absolute', top: -5, right: -5, zIndex: 99, elevation: 12 }}>
+      <Animated.View style={[S.barTabInner, { transform: [{ scale: sc }] }]}>
+        <View>
+          {/* Raised at rest; the open tab is pressed in and filled with the brand color. */}
+          <Soft up={!isActive} on={isActive ? 'brand' : 'surface'} bg={isActive ? UI.navActive : softGround(UI.navBackground)} size='sm' radius={RADIUS.full} style={S.tabBubble}>
+            <Icon size={TAB_GLYPH} strokeWidth={isActive ? 2.4 : 2} color={isActive ? readableOn(UI.navActive) : UI.navInactive} />
+          </Soft>
+          <View style={{ position: 'absolute', top: -5, right: -5, zIndex: 99 }}>
             <UnreadBubble count={unread} />
           </View>
         </View>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.8}
+          style={[S.tabLabel, { fontFamily: getFont(isActive ? 'bold' : 'medium', isRTL), color: isActive ? readableText(UI.navActive, softGround(UI.navBackground), 4.5) : UI.navInactive }]}>
+          {label}
+        </Text>
       </Animated.View>
     </TouchableOpacity>
   );
@@ -232,6 +203,7 @@ function BarTab({ tabKey, Icon, isActive, onPress, unread = 0, label }) {
 // ── MenuUserHeader (neumorphic profile card) ──────────────────────────────────
 function MenuUserHeader({ isOpen, user, isRTL, t, onLogout, onLangSwitch, locale, bottomOffset }) {
   const b = useBrand();
+  const { appName, isDark, setUserMode } = useTenantTheme();
   const cardY = useRef(new Animated.Value(36)).current;
   const cardO = useRef(new Animated.Value(0)).current;
   const cardSc = useRef(new Animated.Value(0.88)).current;
@@ -278,7 +250,7 @@ function MenuUserHeader({ isOpen, user, isRTL, t, onLogout, onLangSwitch, locale
   const avaSpin = avaRot.interpolate({ inputRange: [0, 1], outputRange: ['-18deg', '0deg'] });
 
   const rowDir = isRTL ? 'row-reverse' : 'row';
-  const cardBg = NEU_BG;
+  const cardBg = NEU_SOFT;
 
   return (
     <Animated.View
@@ -290,36 +262,26 @@ function MenuUserHeader({ isOpen, user, isRTL, t, onLogout, onLangSwitch, locale
           bottom: bottomOffset,
           opacity: cardO,
           transform: [{ translateY: cardY }, { scale: cardSc }],
-          backgroundColor: cardBg,
-          shadowColor: NEU_DARK,
-          shadowOpacity: 0.45,
-          shadowRadius: 20,
-          shadowOffset: { width: 8, height: 10 },
-          elevation: 16,
-          borderRadius: b.radius?.card || 26,
-          borderWidth: 1.5,
-          borderTopColor: 'rgba(255,255,255,0.95)',
-          borderStartColor: 'rgba(255,255,255,0.85)',
-          borderBottomColor: 'rgba(100,116,139,0.22)',
-          borderEndColor: 'rgba(100,116,139,0.18)',
+          ...softStyle(true, { size: 'lg', radius: RADIUS.card }),
         },
       ]}
     >
-      <View style={[S.menuHeaderTop, { flexDirection: rowDir, gap: 14 }]}>
+      {SHORT ? null : <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8, paddingHorizontal: 22, paddingTop: 16 }}>
+        <BrandLogo on={cardBg} size={26} />
+        <Text style={{ flex: 1, fontSize: 13, fontFamily: getFont('bold', isRTL), color: b.primaryDark, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
+          {appName}
+        </Text>
+      </View>}
+      <View style={[S.menuHeaderTop, { flexDirection: rowDir, gap: 14, paddingTop: 12 }]}>
         <Animated.View
           style={[
             S.avatarContainer,
             {
               transform: [{ scale: avaSc }, { rotate: avaSpin }],
-              backgroundColor: b.primary,
-              shadowColor: b.primary,
-              shadowOpacity: 0.45,
-              shadowRadius: 12,
-              shadowOffset: { width: 4, height: 5 },
-              elevation: 10,
+              ...softStyle(false, { size: 'sm', radius: RADIUS.full }),
             },
           ]}>
-          <View style={{ width: 52, height: 52, borderRadius: 26, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 52, height: 52, alignItems: 'center', justifyContent: 'center', ...softStyle(true, { on: 'brand', bg: b.primary, size: 'sm', radius: RADIUS.full }) }}>
             {user?.avatar ? (
               <Image source={{ uri: user.avatar }} style={S.avatarImg} />
             ) : (
@@ -365,20 +327,29 @@ function MenuUserHeader({ isOpen, user, isRTL, t, onLogout, onLangSwitch, locale
       </View>
 
       <Animated.View style={[{ opacity: rowO, transform: [{ translateY: rowY }], flexDirection: rowDir, gap: 10, paddingHorizontal: 22, paddingBottom: 18, paddingTop: 4 }]}>
-        <TouchableOpacity onPress={onLogout} activeOpacity={0.8} style={{ flex: 1.35 }} accessibilityRole="button" accessibilityLabel={t('nav.logout') || 'Logout'}>
-          <NeuRaised bg={cardBg} dark={NEU_DARK} intensity={0.85} style={[S.neuActionPill, { flexDirection: rowDir }]}>
-            <LogOut size={14} color={b.danger} strokeWidth={2} />
-            <Text style={{ fontSize: 12.5, fontFamily: getFont('bold', isRTL), color: b.danger }} numberOfLines={1}>
-              {t('nav.logout')}
-            </Text>
-          </NeuRaised>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={onLangSwitch} activeOpacity={0.8} style={{ flex: 0.75 }} accessibilityRole="button" accessibilityLabel={locale === 'ar' ? 'English' : 'العربية'}>
-          <NeuRaised bg={cardBg} dark={NEU_DARK} intensity={0.85} style={[S.neuActionPill, { flexDirection: rowDir }]}>
-            <Globe size={14} color={b.primary} strokeWidth={2} />
-            <Text style={{ fontSize: 12.5, fontFamily: getFont('bold', isRTL), color: b.text }}>{langLabel}</Text>
-          </NeuRaised>
-        </TouchableOpacity>
+        <SoftButton onPress={onLogout} size='sm' radius={RADIUS.full} style={[S.neuActionPill, { flex: 1.35, flexDirection: rowDir }]} accessibilityLabel={t('nav.logout') || 'Logout'}>
+          <LogOut size={16} color={UI.dangerInk} strokeWidth={2.2} />
+          <Text style={{ fontSize: 13, lineHeight: 21, fontFamily: getFont('bold', isRTL), color: UI.dangerInk }} numberOfLines={1}>
+            {t('nav.logout')}
+          </Text>
+        </SoftButton>
+        <SoftButton onPress={onLangSwitch} size='sm' radius={RADIUS.full} style={[S.neuActionPill, { flex: 0.85, flexDirection: rowDir }]} accessibilityLabel={locale === 'ar' ? 'English' : 'العربية'}>
+          <Globe size={16} color={b.primaryFg} strokeWidth={2.2} />
+          <Text style={{ fontSize: 13, lineHeight: 21, fontFamily: getFont('bold', locale !== 'ar'), color: b.text }}>{langLabel}</Text>
+        </SoftButton>
+        <SoftButton
+          onPress={() => {
+            Haptics.selectionAsync().catch(() => {});
+            setUserMode(isDark ? 'light' : 'dark');
+          }}
+          size='sm'
+          radius={RADIUS.full}
+          style={[S.neuActionPill, { width: 48, paddingHorizontal: 0 }]}
+          accessibilityRole='switch'
+          accessibilityState={{ checked: isDark }}
+          accessibilityLabel={t('nav.darkMode')}>
+          {isDark ? <Sun size={17} color={b.primaryFg} strokeWidth={2.2} /> : <Moon size={17} color={b.primaryFg} strokeWidth={2.2} />}
+        </SoftButton>
       </Animated.View>
     </Animated.View>
   );
@@ -389,7 +360,6 @@ function RadialItem({ item, isOpen, onPress, index, totalItems, badge = 0 }) {
   const b = useBrand();
   const tint = item.tint || b.primary;
   const prog = useRef(new Animated.Value(0)).current;
-  const pressAn = useRef(new Animated.Value(1)).current;
   const labelSc = useRef(new Animated.Value(0.7)).current;
 
   useEffect(() => {
@@ -419,7 +389,7 @@ function RadialItem({ item, isOpen, onPress, index, totalItems, badge = 0 }) {
 
   const rad = toRad(item.angleDeg);
   const tx = RADIAL_R * Math.cos(rad);
-  const ty = RADIAL_R * Math.sin(rad);
+  const ty = RADIAL_R * Math.sin(rad) + ICON_SHIFT;
 
   const translateX = prog.interpolate({ inputRange: [0, 1], outputRange: [0, tx] });
   const translateY = prog.interpolate({ inputRange: [0, 1], outputRange: [0, ty] });
@@ -431,131 +401,52 @@ function RadialItem({ item, isOpen, onPress, index, totalItems, badge = 0 }) {
 
   return (
     <Animated.View pointerEvents={isOpen ? 'auto' : 'none'} style={[S.radialWrap, { opacity, transform: [{ translateX }, { translateY }, { scale }, { rotate }] }]}>
-      <Animated.View style={{ transform: [{ scale: pressAn }] }}>
-        <TouchableOpacity
-          onPress={onPress}
-          onPressIn={() => Animated.spring(pressAn, { toValue: 0.88, useNativeDriver: true, speed: 100 }).start()}
-          onPressOut={() => Animated.spring(pressAn, { toValue: 1, useNativeDriver: true, speed: 55 }).start()}
-          activeOpacity={1}
-          accessibilityRole="button"
-          accessibilityLabel={badge > 0 ? `${item.label}, ${badge}` : item.label}
-          style={[
-            S.radialOuter,
-            {
-              backgroundColor: NEU_BG,
-              shadowColor: NEU_DARK,
-              shadowOpacity: 0.45,
-              shadowRadius: 9,
-              shadowOffset: { width: 5, height: 5 },
-              elevation: 9,
-              borderWidth: 1.3,
-              borderTopColor: 'rgba(255,255,255,0.95)',
-              borderStartColor: 'rgba(255,255,255,0.85)',
-              borderBottomColor: 'rgba(100,116,139,0.22)',
-              borderEndColor: 'rgba(100,116,139,0.18)',
-            },
-          ]}>
-          <item.Icon size={ITEM_GLYPH} strokeWidth={2.1} color={tint} />
-          {badge > 0 ? (
-            <View style={[S.radialBadge, { backgroundColor: b.danger, borderColor: NEU_BG }]}>
-              <Text style={[S.radialBadgeText, { color: b.onPrimary }]}>{badge > 99 ? '99+' : String(badge)}</Text>
-            </View>
-          ) : null}
-        </TouchableOpacity>
-      </Animated.View>
+      <SoftButton onPress={onPress} radius={RADIUS.full} style={S.radialOuter} accessibilityLabel={badge > 0 ? `${item.label}, ${badge}` : item.label}>
+        <item.Icon size={ITEM_GLYPH} strokeWidth={2.2} color={readableText(tint, NEU_SOFT, 3)} />
+        {badge > 0 ? (
+          <View style={[S.radialBadge, { backgroundColor: b.danger, borderColor: NEU_SOFT }]}>
+            <Text style={[S.radialBadgeText, { color: readableOn(b.danger) }]}>{badge > 99 ? '99+' : String(badge)}</Text>
+          </View>
+        ) : null}
+      </SoftButton>
 
       <Animated.View pointerEvents='none' style={[S.labelRow, { opacity: labelOp, transform: [{ translateY: labelY }, { scale: labelSc }] }]}>
-        <View
-          style={[
-            S.labelPill,
-            {
-              backgroundColor: NEU_BG,
-              shadowColor: NEU_DARK,
-              shadowOpacity: 0.4,
-              shadowRadius: 6,
-              shadowOffset: { width: 3, height: 3 },
-              elevation: 6,
-              borderWidth: 1.2,
-              borderTopColor: 'rgba(255,255,255,0.95)',
-              borderStartColor: 'rgba(255,255,255,0.85)',
-              borderBottomColor: 'rgba(100,116,139,0.2)',
-              borderEndColor: 'rgba(100,116,139,0.15)',
-            },
-          ]}>
-          <Text style={[S.labelText, { color: b.text, writingDirection: 'auto' }]} numberOfLines={1}>
-            {item.label != null ? String(item.label) : ''}
-          </Text>
-        </View>
+        <Text style={[S.labelText, { color: b.text, fontFamily: getFont('bold', /[\u0600-\u06ff]/.test(String(item.label))) }]} numberOfLines={1}>
+          {item.label != null ? String(item.label) : ''}
+        </Text>
       </Animated.View>
     </Animated.View>
   );
 }
 
 // ── RingDecoration ────────────────────────────────────────────────────────────
+/** The dial behind the menu: a groove the icons sit on, and a raised hub around the button. */
 function RingDecoration({ isOpen }) {
-  const b = useBrand();
-  const r1 = useRef(new Animated.Value(0)).current;
-  const r2 = useRef(new Animated.Value(0)).current;
-  const r3 = useRef(new Animated.Value(0)).current;
-  const spin = useRef(new Animated.Value(0)).current;
+  const prog = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    if (isOpen) {
-      Animated.stagger(55, [
-        Animated.spring(r1, { toValue: 1, useNativeDriver: true, speed: 7, bounciness: 3 }),
-        Animated.spring(r2, { toValue: 1, useNativeDriver: true, speed: 6, bounciness: 2 }),
-        Animated.spring(r3, { toValue: 1, useNativeDriver: true, speed: 5, bounciness: 1 }),
-      ]).start();
-      Animated.timing(spin, { toValue: 1, duration: 900, easing: EASE_OUT, useNativeDriver: true }).start();
-    } else {
-      Animated.parallel([
-        Animated.timing(r1, { toValue: 0, duration: 180, easing: EASE_IN, useNativeDriver: true }),
-        Animated.timing(r2, { toValue: 0, duration: 160, easing: EASE_IN, useNativeDriver: true }),
-        Animated.timing(r3, { toValue: 0, duration: 140, easing: EASE_IN, useNativeDriver: true }),
-        Animated.timing(spin, { toValue: 0, duration: 160, useNativeDriver: true }),
-      ]).start();
-    }
-  }, [isOpen]);
+    if (isOpen) Animated.spring(prog, { toValue: 1, useNativeDriver: true, speed: 9, bounciness: 4 }).start();
+    else Animated.timing(prog, { toValue: 0, duration: 180, easing: EASE_IN, useNativeDriver: true }).start();
+  }, [isOpen, prog]);
 
-  const D1 = RADIAL_R * 2 + ITEM_SZ + 8;
-  const D2 = D1 + 28;
-  const D3 = D2 + 24;
-  const rot = spin.interpolate({ inputRange: [0, 1], outputRange: ['-25deg', '0deg'] });
-
-  const mk = (val, D, bw, color, dash) => {
-    const sc = val.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] });
-    const op = val.interpolate({ inputRange: [0, 1], outputRange: [0, dash ? 0.42 : 0.16] });
-    return (
-      <Animated.View
-        pointerEvents='none'
-        style={{
-          position: 'absolute',
-          width: D,
-          height: D,
-          borderRadius: D / 2,
-          borderWidth: bw,
-          borderColor: color,
-          borderStyle: dash ? 'dashed' : 'solid',
-          opacity: op,
-          transform: [{ scale: sc }, { rotate: rot }],
-        }}
-      />
-    );
-  };
-
+  const scale = prog.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] });
+  const disc = (size, up, reach) => <Soft up={up} bg={NEU_SOFT} size={reach} radius={size / 2} style={{ position: 'absolute', width: size, height: size }} />;
   return (
-    <>
-      {mk(r1, D1, 1.5, b.primary200 || b.primary300, true)}
-    </>
+    <Animated.View pointerEvents='none' style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center', opacity: prog, transform: [{ scale }] }}>
+      {disc(RADIAL_R * 2 + 12, false, 'sm')}
+      {disc(RADIAL_R * 2 - 12, true, 'sm')}
+      {disc(FAB_SZ + 60, true, 'lg')}
+      {disc(FAB_SZ + 16, false, 'sm')}
+    </Animated.View>
   );
 }
 
 // ── FloatingBar ───────────────────────────────────────────────────────────────
-function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
+function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, inboxUnread, user }) {
   const b = useBrand();
-  const { unreadCount: inboxUnread } = useNotificationsState();
   const insets = useSafeAreaInsets();
   const { t, isRTL, locale, setLocale } = useTranslation();
+  const { navigation } = useTenantTheme().branding;
 
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(false);
@@ -563,16 +454,19 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
   const pendingNavRef = useRef(null);
 
   const BAR_TABS = useMemo(
-    () => [
+    () => {
+      const all = [
       { key: 'MyWorkouts', Icon: Dumbbell, label: t('nav.workouts') },
       { key: 'Chat', Icon: MessageCircle, label: t('nav.chat') },
       { key: 'Workspace', Icon: CalendarDays, label: t('nav.workspace') },
       { key: 'MyNutrition', Icon: UtensilsCrossed, label: t('nav.nutrition') },
-    ],
-    [locale],
+      ];
+      return navigation.tabs.filter(tab => tab.visible).map(tab => all.find(item => item.key === tab.key));
+    },
+    [t, navigation],
   );
 
-  const RADIAL_ITEMS = useMemo(() => getRadialItems(t, b), [locale, t, b]);
+  const RADIAL_ITEMS = useMemo(() => getRadialItems(t, b, navigation.menu), [t, b, navigation]);
 
   // Animated values
   const fabLift = useRef(new Animated.Value(0)).current;
@@ -580,8 +474,6 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
   const fabRot = useRef(new Animated.Value(0)).current;
   const iconSwap = useRef(new Animated.Value(0)).current;
   const bgOp = useRef(new Animated.Value(0)).current;
-  const fabGlow = useRef(new Animated.Value(0)).current;
-  const fabBorder = useRef(new Animated.Value(0)).current;
 
   const pillOp = useRef(new Animated.Value(1)).current;
   const pillSc = useRef(new Animated.Value(1)).current;
@@ -623,8 +515,6 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
       Animated.spring(fabLift, { toValue: 1, useNativeDriver: true, speed: 9, bounciness: 8 }),
       Animated.timing(iconSwap, { toValue: 1, duration: 320, easing: EASE_OUT, useNativeDriver: true }),
       Animated.timing(bgOp, { toValue: 1, duration: 340, easing: EASE_OUT, useNativeDriver: true }),
-      Animated.timing(fabGlow, { toValue: 1, duration: 380, useNativeDriver: false }),
-      Animated.timing(fabBorder, { toValue: 1, duration: 300, easing: EASE_OUT, useNativeDriver: false }),
       Animated.timing(fabRot, { toValue: 1, duration: 340, easing: EASE_OUT, useNativeDriver: true }),
       Animated.sequence([
         Animated.spring(fabScale, { toValue: 1.18, useNativeDriver: true, speed: 20, bounciness: 5 }),
@@ -640,8 +530,6 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
     Animated.parallel([
       Animated.timing(iconSwap, { toValue: 0, duration: 220, easing: EASE_IN, useNativeDriver: true }),
       Animated.timing(fabRot, { toValue: 0, duration: 220, easing: EASE_IN, useNativeDriver: true }),
-      Animated.timing(fabGlow, { toValue: 0, duration: 200, useNativeDriver: false }),
-      Animated.timing(fabBorder, { toValue: 0, duration: 200, easing: EASE_IN, useNativeDriver: false }),
     ]).start();
 
     setTimeout(() => {
@@ -649,9 +537,9 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
         Animated.spring(fabLift, { toValue: 0, useNativeDriver: true, speed: 13, bounciness: 3 }),
         Animated.timing(bgOp, { toValue: 0, duration: 240, easing: EASE_IN, useNativeDriver: true }),
         Animated.spring(fabScale, { toValue: 1, useNativeDriver: true, speed: 16, bounciness: 2 }),
-      ]).start(() => {
-        onDone?.();
-      });
+      ]).start();
+      // The next screen opens under the fading menu instead of waiting for it.
+      onDone?.();
     }, 110);
 
     showPill();
@@ -661,6 +549,16 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
       closeRef.current = null;
     }, CLOSE_TOT_MS);
   }, []);
+
+  // Android back closes the menu before it leaves the screen behind it.
+  useEffect(() => {
+    if (!open) return undefined;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      runClose(false);
+      return true;
+    });
+    return () => sub.remove();
+  }, [open, runClose]);
 
   const handleItemPress = useCallback(
     key => {
@@ -675,9 +573,14 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
     [runClose, onTabPress],
   );
 
-  const handleLogout = useCallback(async () => {
-    await onLogout?.();
-  }, [onLogout]);
+  // One tap on the menu never signs out by itself: it asks first.
+  const handleLogout = useCallback(() => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    Alert.alert(t('nav.logoutConfirmTitle'), t('nav.logoutConfirmMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('nav.logout'), style: 'destructive', onPress: () => onLogout?.() },
+    ]);
+  }, [onLogout, t]);
 
   const handleLangSwitch = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -696,13 +599,13 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
   const closeSc = iconSwap.interpolate({ inputRange: [0, 1], outputRange: [0.05, 1] });
   const menuRot = iconSwap.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '135deg'] });
   const closeRot = iconSwap.interpolate({ inputRange: [0, 1], outputRange: ['-135deg', '0deg'] });
-  const glowR = fabGlow.interpolate({ inputRange: [0, 1], outputRange: [10, 36] });
-  const glowOp = fabGlow.interpolate({ inputRange: [0, 1], outputRange: [0.18, 0.72] });
 
-  const bottom = Math.max(insets.bottom, 16);
-  const allTabs = isRTL ? BAR_TABS : [...BAR_TABS].reverse();
+  const bottom = barBottom(insets);
+  // The first tab sits where reading starts.
+  const allTabs = isRTL ? [...BAR_TABS].reverse() : BAR_TABS;
+  const half = Math.ceil(allTabs.length / 2);
   // Sit clearly ABOVE the radial arc: FAB lifts by LIFT, then top icon sits at RADIAL_R + label.
-  const CARD_BOTTOM = bottom + BAR_H / 2 + LIFT + RADIAL_R + ITEM_SZ + 40;
+  const CARD_BOTTOM = bottom + BAR_H / 2 + LIFT + RADIAL_R + ITEM_SZ + (SHORT ? 8 : 40);
 
   return (
     <View>
@@ -732,7 +635,7 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
       >
         <BlurView
           intensity={Platform.OS === 'ios' ? 48 : 70}
-          tint='light'
+          tint={UI.isDark ? 'dark' : 'light'}
           style={{
             position: 'absolute',
             top: 0,
@@ -742,7 +645,7 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
           }}
         />
         <LinearGradient
-          colors={['rgba(232,237,245,0.72)', 'rgba(195,205,223,0.55)', 'rgba(238,242,249,0.7)']}
+          colors={[withAlpha(NEU_SOFT, 0.82), withAlpha(NEU_SOFT, 0.94), withAlpha(NEU_SOFT, 0.97)]}
           start={{ x: 0.5, y: 0 }}
           end={{ x: 0.5, y: 1 }}
           style={{
@@ -755,28 +658,27 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
         />
       </Animated.View>
 
-      <View style={[S.barAnchor, { bottom, opacity: 1 }]}>
+      {/* The bar floats: content passes under it and only melts into the page at the very bottom,
+          which also keeps the system buttons and the home line readable. */}
+      <LinearGradient
+        pointerEvents='none'
+        colors={[withAlpha(NEU_PAGE, 0), withAlpha(NEU_PAGE, 0.94), NEU_PAGE]}
+        locations={[0, 1 - (insets.bottom * 0.9) / (bottom + BAR_H * 0.5), 1]}
+        style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + BAR_H * 0.5 }}
+      />
+
+      <View pointerEvents='box-none' style={[S.barAnchor, { bottom }]}>
         {/* Pill bar */}
         <Animated.View pointerEvents={open ? 'none' : 'box-none'} style={[S.pillWrapper, { opacity: pillOp, transform: [{ scale: pillSc }, { translateY: pillTY }] }]}>
           <View
             style={[
               S.pill,
               {
-                backgroundColor: NEU_BG,
-                shadowColor: NEU_DARK,
-                shadowOpacity: 0.42,
-                shadowRadius: 16,
-                shadowOffset: { width: 7, height: 9 },
-                elevation: 14,
-                borderWidth: 1.5,
-                borderTopColor: 'rgba(255,255,255,0.95)',
-                borderStartColor: 'rgba(255,255,255,0.85)',
-                borderBottomColor: 'rgba(100,116,139,0.22)',
-                borderEndColor: 'rgba(100,116,139,0.18)',
+                ...softStyle(true, { bg: softGround(UI.navBackground), size: 'lg', radius: RADIUS.full }),
               },
             ]}>
             <View style={S.pillSide}>
-              {allTabs.slice(0, 2).map(tab => (
+              {allTabs.slice(0, half).map(tab => (
                 <BarTab
                   key={tab.key}
                   tabKey={tab.key}
@@ -791,10 +693,12 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
               ))}
             </View>
 
-            <View style={S.fabSlot} />
+            <View style={S.fabSlot}>
+              <Soft up={false} bg={softGround(UI.navBackground)} size='sm' radius={RADIUS.full} style={S.fabWell} />
+            </View>
 
             <View style={S.pillSide}>
-              {allTabs.slice(2, 4).map(tab => (
+              {allTabs.slice(half).map(tab => (
                 <BarTab
                   key={tab.key}
                   tabKey={tab.key}
@@ -828,38 +732,25 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
               />
             ))}
 
-            {/* Glow ring */}
-            <Animated.View style={[S.fabGlowRing, { opacity: glowOp, shadowRadius: glowR, shadowColor: b.primary }]} />
-
             {/* FAB button */}
-            <Animated.View
-              style={[
-                S.fab,
-                {
-                  backgroundColor: b.primary,
-                  borderWidth: 0,
-                  shadowColor: b.primary,
-                  shadowOpacity: 0.5,
-                  shadowRadius: 14,
-                  shadowOffset: { width: 5, height: 7 },
-                  elevation: 14,
-                },
-              ]}>
-              <Pressable
+            <View style={S.fab}>
+              <SoftButton
+                on='brand'
+                bg={UI.navActive}
+                size='sm'
+                radius={RADIUS.full}
                 onPress={open ? () => runClose() : runOpen}
                 style={S.fabPressable}
-                accessibilityRole="button"
                 accessibilityLabel={open ? t('nav.closeMenu') || 'Close menu' : t('nav.openMenu') || 'Open menu'}
-                accessibilityState={{ expanded: open }}
-              >
+                accessibilityState={{ expanded: open }}>
                 <Animated.View style={[S.icoLayer, { opacity: menuOp, transform: [{ scale: menuSc }, { rotate: menuRot }] }]}>
-                  <Menu size={20} strokeWidth={2.4} color={b.onPrimary} />
+                  <Menu size={22} strokeWidth={2.5} color={readableOn(UI.navActive)} />
                 </Animated.View>
                 <Animated.View style={[S.icoLayer, { opacity: closeOp, transform: [{ scale: closeSc }, { rotate: closeRot }] }]}>
-                  <X size={20} strokeWidth={2.6} color={b.onPrimary} />
+                  <X size={22} strokeWidth={2.7} color={readableOn(UI.navActive)} />
                 </Animated.View>
-              </Pressable>
-            </Animated.View>
+              </SoftButton>
+            </View>
           </Animated.View>
         </View>
       </View>
@@ -867,108 +758,37 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, user }) {
   );
 }
 
-// ── useGlobalChatUnread ───────────────────────────────────────────────────────
-function useGlobalChatUnread({ activeTab, setChatUnread }) {
-  const socketRef = useRef(null);
-  const timerRef = useRef(null);
-  const pollRef = useRef(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      const res = await apiClient.get('/chat/unread');
-      const overview = res?.data?.data ?? res?.data ?? res;
-      const total = Number(overview?.totalUnread ?? 0);
-      if (Number.isFinite(total)) setChatUnread(Math.max(0, total));
-    } catch {}
-  }, [setChatUnread]);
-
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      try {
-        const s = await acquireChatSocket();
-        if (!mounted) {
-          if (s) releaseChatSocket();
-          return;
-        }
-        if (!s) {
-          await refresh();
-          return;
-        }
-        await refresh();
-
-        const debounced = () => {
-          if (timerRef.current) clearTimeout(timerRef.current);
-          timerRef.current = setTimeout(() => refresh(), 150);
-        };
-
-        const onConnect = () => refresh();
-        s.on('connect', onConnect);
-        s.on('new_message', debounced);
-        s.on('conversation_updated', debounced);
-        s.on('messages_read', debounced);
-        socketRef.current = s;
-        socketRef.current._navCleanup = () => {
-          s.off('connect', onConnect);
-          s.off('new_message', debounced);
-          s.off('conversation_updated', debounced);
-          s.off('messages_read', debounced);
-        };
-      } catch {}
-    })();
-
-    // Keep badge fresh even if a socket event is missed.
-    pollRef.current = setInterval(() => refresh(), 20000);
-
-    const appSub = AppState.addEventListener('change', state => {
-      if (state === 'active') refresh();
-    });
-
-    return () => {
-      mounted = false;
-      if (timerRef.current) clearTimeout(timerRef.current);
-      if (pollRef.current) clearInterval(pollRef.current);
-      try {
-        appSub?.remove?.();
-      } catch {}
-      try {
-        socketRef.current?._navCleanup?.();
-      } catch {}
-      socketRef.current = null;
-      releaseChatSocket();
-    };
-  }, [refresh]);
-
-  useEffect(() => {
-    // Refresh when leaving Chat so the nav badge matches server unread.
-    if (activeTab !== 'Chat') refresh();
-    else refresh();
-  }, [activeTab, refresh]);
-
-  return { refreshUnread: refresh };
-}
+/** Survives the re-mount that follows a branding change, so the client stays where they were. */
+let lastTab = null;
 
 // ── MainLayout ────────────────────────────────────────────────────────────────
+/** The floating bar steps aside while typing, so it never covers the field. */
 function MainLayout() {
-  const { palette, refreshBranding } = useTenantTheme();
-  const [activeTab, setActiveTab] = useState('MyWorkouts');
+  const { palette, isDark, branding } = useTenantTheme();
+  const { tabs, menu } = branding.navigation;
+  const homeTab = tabs.find(tab => tab.visible).key;
+  const hiddenScreens = useMemo(() => new Set([...tabs, ...menu].filter(entry => !entry.visible && entry.key !== 'ChatSettings').map(entry => entry.key)), [tabs, menu]);
+  const [activeTab, openTab] = useState(() => (lastTab && !hiddenScreens.has(lastTab) ? lastTab : homeTab));
+  const [remounted] = useState(lastTab !== null);
+  /** Anything pointing at a screen the organization hid (an old notification, the saved tab) lands on home. */
+  const setActiveTab = useCallback(key => openTab(hiddenScreens.has(key) ? homeTab : key), [hiddenScreens, homeTab]);
   const [settingsInitialTab, setSettingsInitialTab] = useState('chat');
   const [settingsBackTo, setSettingsBackTo] = useState('Chat');
-  const { isFloatingBarVisible, setIsFloatingBarVisible } = useGlobal();
+  const { isFloatingBarVisible } = useGlobal();
 
-  const [chatUnread, setChatUnread] = useState(0);
+  const userId = useUserId();
+  const { unreadTotal: chatUnread } = useChat(userId);
+  const { unread: inboxUnread } = useInbox(userId);
   const [currentUser, setCurrentUser] = useState(null);
-  const { refreshUnread } = useGlobalChatUnread({ activeTab, setChatUnread });
+  const keyboardOpen = useKeyboardOpen();
   const insets = useSafeAreaInsets();
   const topPad = insets.top || (Platform.OS === 'android' ? StatusBar.currentHeight || 0 : 0);
-  const bottomPad = isFloatingBarVisible ? Math.max(insets.bottom, 16) + BAR_H + 10 : 0;
   // Match screen body fill (NEU_PAGE) so status bar + bottom nav chrome don't show a different color.
   const bodyBg = NEU_PAGE;
 
-  const [workspaceInitialTab, setWorkspaceInitialTab] = useState('calendar');
-  const visitedTabsRef = useRef(new Set(['MyWorkouts']));
+  const visitedTabsRef = useRef(new Set([activeTab]));
   const navHistoryRef = useRef([]);
-  const prevTabRef = useRef('MyWorkouts');
+  const prevTabRef = useRef(activeTab);
   const navigatingBackRef = useRef(false);
 
   const goBackTab = useCallback(() => {
@@ -980,13 +800,13 @@ function MainLayout() {
         return true;
       }
     }
-    if (activeTab !== 'MyWorkouts') {
+    if (activeTab !== homeTab) {
       navigatingBackRef.current = true;
-      setActiveTab('MyWorkouts');
+      setActiveTab(homeTab);
       return true;
     }
     return false;
-  }, [activeTab]);
+  }, [activeTab, homeTab, setActiveTab]);
 
   // Record tab changes so the Android hardware back button can restore the previous screen.
   useEffect(() => {
@@ -1010,17 +830,21 @@ function MainLayout() {
     setSettingsInitialTab(tab);
     setSettingsBackTo(backTo);
     setActiveTab('ChatSettings');
-  }, []);
+  }, [setActiveTab]);
 
-  const [reportRequest, setReportRequest] = useState(null);
-  const handleNotificationNavigate = useCallback(target => {
+  /** What a notification asked for, by screen. A new object each time, so the same one can be opened twice. */
+  const [requests, setRequests] = useState({});
+  const asked = useRef(false);
+  const openTarget = useCallback(target => {
     if (!target?.screen || target.screen === 'Wallet') return;
-    if (target.workspaceTab) setWorkspaceInitialTab(target.workspaceTab);
-    if (target.report) setReportRequest(target.report);
+    asked.current = true;
+    setRequests(prev => ({ ...prev, [target.screen]: target.report ?? { ...target } }));
     setActiveTab(target.screen);
-  }, []);
+  }, [setActiveTab]);
+  const openData = useCallback(data => openTarget(tapTarget(data)), [openTarget]);
 
   useEffect(() => {
+    lastTab = activeTab;
     visitedTabsRef.current.add(activeTab);
   }, [activeTab]);
 
@@ -1029,7 +853,17 @@ function MainLayout() {
     visitedTabsRef.current.add(activeTab);
   }
 
-  // Stale-while-revalidate for current user + refresh branding after login
+  // The nutrition plan is saved for offline use, and its waiting changes are sent, whichever tab
+  // is open. A little after the start, so it does not compete with the first screen.
+  useEffect(() => {
+    if (!userId) return undefined;
+    startLiveData(userId);
+    startNutrition(userId);
+    const id = setTimeout(() => refreshNutrition(), 3500);
+    return () => clearTimeout(id);
+  }, [userId]);
+
+  // Stale-while-revalidate for current user (the theme provider refreshes branding itself)
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -1047,7 +881,7 @@ function MainLayout() {
           await saveUser(cached.data);
         }
 
-        const { data } = await apiClient.get('/auth/me');
+        const data = await fetchCurrentUser();
         if (cancelled) return;
         if (data) {
           setCurrentUser(data);
@@ -1055,7 +889,6 @@ function MainLayout() {
           await saveUser(data);
           await CacheManager.set(USER_CACHE_KEY, data, USER_CACHE_TTL);
         }
-        await refreshBranding();
       } catch {
         // keep cached user if network fails
       }
@@ -1063,63 +896,9 @@ function MainLayout() {
     return () => {
       cancelled = true;
     };
-  }, [refreshBranding]);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        await NotificationService.init();
-        await NotificationService.registerPushTokenWithBackend();
-      } catch (e) {
-        console.log('Push init/register error:', e);
-      }
-    })();
   }, []);
 
-  useEffect(() => {
-    const unsubChat = NotificationService.onNotificationTap(() => {
-      setActiveTab('Chat');
-    });
-    const unsubCal = NotificationService.onCalendarNotificationTap(() => {
-      setWorkspaceInitialTab('calendar');
-      setActiveTab('Workspace');
-    });
-    const unsubRem = NotificationService.onReminderNotificationTap(() => {
-      setActiveTab('MyReminders');
-    });
-
-    const unsubReport = NotificationService.onWeeklyReportNotificationTap(data => handleNotificationNavigate(reportTarget(data)));
-
-    // Cold-start tap arrives before listeners — consume after handlers register.
-    NotificationService.consumeLastNotificationResponse().catch(() => {});
-
-    return () => {
-      if (typeof unsubChat === 'function') unsubChat();
-      if (typeof unsubCal === 'function') unsubCal();
-      if (typeof unsubRem === 'function') unsubRem();
-      if (typeof unsubReport === 'function') unsubReport();
-    };
-  }, [handleNotificationNavigate]);
-
-  const { unreadCount: inboxUnreadCount } = useNotificationsState();
-
-  const totalBadge = (Number(chatUnread) || 0) + (Number(inboxUnreadCount) || 0);
-  const totalBadgeRef = useRef(totalBadge);
-  totalBadgeRef.current = totalBadge;
-
-  useEffect(() => {
-    NotificationService.updateBadge(totalBadge);
-  }, [totalBadge]);
-
-  // While backgrounded the badge is whatever the last push payload set. Re-apply
-  // the locally computed total on resume so a read message clears the icon.
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', state => {
-      if (state !== 'active') return;
-      NotificationService.updateBadge(totalBadgeRef.current);
-    });
-    return () => sub.remove();
-  }, []);
+  useEffect(() => NotificationService.onTap(openData), [openData]);
 
   const SCREEN_KEYS = useMemo(
     () => [
@@ -1132,6 +911,7 @@ function MainLayout() {
       'MyStats',
       'WeeklyReport',
       'MyRecipes',
+      'MyWallet',
       'notifications',
       'MyProfile',
       'ChatSettings',
@@ -1143,12 +923,13 @@ function MainLayout() {
   useEffect(() => {
     const tabKey = currentUser?.id ? `@active_tab:${currentUser.id}` : '@active_tab';
     AsyncStorage.getItem(tabKey).then(saved => {
-      if (saved && SCREEN_KEYS.includes(saved)) {
+      // A notification that started the app decides where it opens.
+      if (saved && !remounted && !asked.current && SCREEN_KEYS.includes(saved)) {
         visitedTabsRef.current.add(saved);
         setActiveTab(saved);
       }
     }).catch(() => {});
-  }, [SCREEN_KEYS, currentUser?.id]);
+  }, [SCREEN_KEYS, currentUser?.id, remounted, setActiveTab]);
 
   useEffect(() => {
     const tabKey = currentUser?.id ? `@active_tab:${currentUser.id}` : '@active_tab';
@@ -1158,18 +939,18 @@ function MainLayout() {
   const handleTabPress = useCallback(
     key => {
       if (key === 'ChatSettings') {
-        openNotificationSettings('chat', activeTab === 'MyReminders' ? 'MyReminders' : activeTab === 'Chat' ? 'Chat' : 'Chat');
+        openNotificationSettings(activeTab === 'MyReminders' ? 'reminders' : 'chat', activeTab);
         return;
       }
       setActiveTab(key);
-      if (key === 'Chat') setTimeout(() => refreshUnread(), 150);
     },
-    [refreshUnread, openNotificationSettings, activeTab],
+    [openNotificationSettings, activeTab, setActiveTab],
   );
 
   const handleLogout = useCallback(async () => {
-    await sessionTeardown({ unregisterPush: true });
-    router.replace('/AuthScreen');
+    await sessionTeardown();
+    lastTab = null;
+    router.replace('/TenantDiscoveryScreen');
   }, []);
 
   const renderScreen = key => {
@@ -1179,31 +960,32 @@ function MainLayout() {
       case 'MyNutrition':
         return <MyNutritionScreen />;
       case 'Workspace':
-        return <WorkspaceScreen initialTab={workspaceInitialTab} />;
+        return <WorkspaceScreen request={requests.Workspace} />;
       case 'Chat':
         return (
           <ChatScreen
-            onUnreadChange={setChatUnread}
-            onOpenFullScreen={() => setIsFloatingBarVisible(false)}
-            onCloseFullScreen={() => setIsFloatingBarVisible(true)}
+            request={requests.Chat}
             onOpenSettings={() => openNotificationSettings('chat', 'Chat')}
           />
         );
       case 'calculator':
         return <CalculatorScreen />;
       case 'MyReminders':
-        return <RemindersScreen onOpenSettings={() => openNotificationSettings('reminders', 'MyReminders')} />;
+        return <RemindersScreen request={requests.MyReminders} onOpenSettings={() => openNotificationSettings('reminders', 'MyReminders')} />;
       case 'MyStats':
         return <StatsScreen />;
       case 'WeeklyReport':
-        return <WeeklyReportScreen request={reportRequest} />;
+        return <WeeklyReportScreen request={requests.WeeklyReport} />;
       case 'MyRecipes':
         return <RecipesScreen />;
+      case 'MyWallet':
+        return <WalletScreen />;
       case 'notifications':
         return (
           <NotificationScreen
+            request={requests.notifications}
             onOpenSettings={() => openNotificationSettings('chat', 'notifications')}
-            onNavigate={handleNotificationNavigate}
+            onNavigate={openTarget}
           />
         );
       case 'MyProfile':
@@ -1226,13 +1008,13 @@ function MainLayout() {
   return (
     <BrandCtx.Provider value={palette}>
       <View style={[S.root, { backgroundColor: bodyBg }]}>
-        {/* Global top inset + dark status icons — same fill as screen body. */}
-        <StatusBar barStyle='dark-content' backgroundColor={bodyBg} translucent={false} />
-        <View style={[S.screen, { paddingTop: topPad, paddingBottom: bottomPad, backgroundColor: bodyBg }]}>
+        {/* Global top inset + status icons — same fill as screen body. */}
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={bodyBg} translucent={false} />
+        <View style={[S.screen, { paddingTop: topPad, backgroundColor: bodyBg }]}>
           {SCREEN_KEYS.map(key => {
             // Keep only home mounted when inactive — unmount Chat/Workouts/etc. to stop
             // sockets, media, intervals, and Reanimated loops on hidden tabs.
-            const KEEP_WHEN_INACTIVE = key === 'MyWorkouts';
+            const KEEP_WHEN_INACTIVE = key === homeTab;
             const isActive = key === activeTab;
             const shouldMount = isActive || (KEEP_WHEN_INACTIVE && visitedTabsRef.current.has(key));
             if (!shouldMount) return null;
@@ -1243,15 +1025,18 @@ function MainLayout() {
             );
           })}
         </View>
-        {isFloatingBarVisible && (
+        {isFloatingBarVisible && !keyboardOpen && (
           <FloatingBar
             activeTab={activeTab}
             onTabPress={handleTabPress}
             onLogout={handleLogout}
             chatUnread={chatUnread}
+            inboxUnread={inboxUnread}
             user={currentUser}
           />
         )}
+        <SoftAlertHost />
+        <InAppNotice onPress={openData} />
       </View>
     </BrandCtx.Provider>
   );
@@ -1260,11 +1045,9 @@ function MainLayout() {
 // ── AppNavigator ──────────────────────────────────────────────────────────────
 export default function AppNavigator() {
   return (
-    <NotificationProviderState>
-      <SidebarCtx.Provider value={{ openSidebar: () => {}, closeSidebar: () => {} }}>
-        <MainLayout />
-      </SidebarCtx.Provider>
-    </NotificationProviderState>
+    <SidebarCtx.Provider value={{ openSidebar: () => {}, closeSidebar: () => {} }}>
+      <MainLayout />
+    </SidebarCtx.Provider>
   );
 }
 
@@ -1278,11 +1061,13 @@ const S = StyleSheet.create({
   barAnchor: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 1000 },
   pillWrapper: { width: BAR_W, alignItems: 'center' },
   pill: {
-    width: BAR_W, height: BAR_H, borderRadius: 999, flexDirection: 'row', alignItems: 'center',
+    width: BAR_W, height: BAR_H, borderRadius: RADIUS.full, flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 14, overflow: 'visible',
   },
   pillSide: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-evenly' },
-  fabSlot: { width: FAB_SZ + 24, height: BAR_H },
+  fabSlot: { width: FAB_WELL + 12, height: BAR_H, alignItems: 'center', justifyContent: 'center' },
+  fabWell: { width: FAB_WELL, height: FAB_WELL },
+  tabLabel: { fontSize: 10.5, lineHeight: 16, textAlign: 'center', includeFontPadding: false },
   fabAnchor: {
     position: 'absolute', top: (BAR_H - FAB_SZ) / 2, alignSelf: 'center', width: FAB_SZ, height: FAB_SZ,
     alignItems: 'center', justifyContent: 'center', overflow: 'visible', zIndex: 1002,
@@ -1302,31 +1087,27 @@ const S = StyleSheet.create({
   barTab: { flex: 1, alignItems: 'center', justifyContent: 'center', height: BAR_H, paddingVertical: 4 },
   barTabInner: { alignItems: 'center', justifyContent: 'center', gap: 3, overflow: 'visible' },
   tabBubble: {
-    width: 42, height: 42, borderRadius: 21, alignItems: 'center',
-    justifyContent: 'center', overflow: 'visible',
+    width: 40, height: 40, alignItems: 'center', justifyContent: 'center',
   },
-  tabBubbleInactive: { borderRadius: 21 },
+  tabBubbleInactive: { borderRadius: RADIUS.xl },
   badge: {
-    minWidth: 18, height: 18, borderRadius: 9, alignItems: 'center', justifyContent: 'center',
+    minWidth: 18, height: 18, borderRadius: RADIUS.full, alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 4, borderWidth: 2, shadowOpacity: 0.5, shadowRadius: 5,
     shadowOffset: { width: 0, height: 2 }, elevation: 8, zIndex: 20,
   },
-  badgeText: { fontSize: 9, fontWeight: '900', lineHeight: 14, includeFontPadding: false },
+  badgeText: { fontSize: 10.5, fontWeight: '900', lineHeight: 17, includeFontPadding: false },
   radialWrap: {
     position: 'absolute', width: ITEM_SZ, height: ITEM_SZ + 34, alignItems: 'center',
     justifyContent: 'flex-start', zIndex: 1001,
   },
-  radialOuter: {
-    width: 46, height: 46, borderRadius: 23, alignItems: 'center',
-    justifyContent: 'center', overflow: 'visible',
-  },
+  radialOuter: { width: ITEM_SZ, height: ITEM_SZ },
   radialBadge: {
-    position: 'absolute', top: -2, end: -2, minWidth: 18, height: 18, borderRadius: 9,
+    position: 'absolute', top: -2, end: -2, minWidth: 18, height: 18, borderRadius: RADIUS.full,
     paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, zIndex: 2,
   },
-  radialBadgeText: { fontSize: 9, fontWeight: '800', lineHeight: 12 },
+  radialBadgeText: { fontSize: 10.5, fontWeight: '800', lineHeight: 17 },
   radialTopShine: {
-    position: 'absolute', top: 3, left: 8, right: 8, height: '38%', borderRadius: 99,
+    position: 'absolute', top: 3, left: 8, right: 8, height: '38%', borderRadius: RADIUS.full,
     backgroundColor: 'rgba(255,255,255,0.32)',
   },
   radialInnerRim: {
@@ -1335,88 +1116,66 @@ const S = StyleSheet.create({
   },
   labelRow: { marginTop: 6, alignItems: 'center', width: ITEM_SZ + 56 },
   labelPill: {
-    borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4,
+    borderRadius: RADIUS.full, paddingHorizontal: 10, paddingVertical: 4,
   },
-  labelText: { fontSize: 9.5, fontWeight: '700', letterSpacing: 0.1, textAlign: 'center' },
+  labelText: { fontSize: 11, lineHeight: 18, textAlign: 'center' },
   menuHeader: {
-    position: 'absolute', left: (SW - HEADER_W) / 2, width: HEADER_W, borderRadius: 26, overflow: 'visible',
-    shadowOpacity: 0.35, shadowRadius: 18, shadowOffset: { width: 6, height: 8 }, elevation: 14, zIndex: 1010,
+    position: 'absolute', left: (SW - HEADER_W) / 2, width: HEADER_W, borderRadius: RADIUS.full, overflow: 'visible',
+    zIndex: 1010,
   },
-  menuHeaderGlassOverlay: { position: 'absolute', inset: 0, borderRadius: 26 },
+  menuHeaderGlassOverlay: { position: 'absolute', inset: 0, borderRadius: RADIUS.full },
   menuHeaderTopHighlight: {
     position: 'absolute', top: 0, left: 28, right: 28, height: 1.5,
-    backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.95)', borderRadius: RADIUS.full,
   },
-  menuHeaderBorder: { position: 'absolute', inset: 0, borderRadius: 26, borderWidth: 1 },
+  menuHeaderBorder: { position: 'absolute', inset: 0, borderRadius: RADIUS.full, borderWidth: 1 },
   menuHeaderTop: { paddingHorizontal: 22, paddingTop: 22, paddingBottom: 18, alignItems: 'center' },
   avatarContainer: {
-    width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-    overflow: 'visible', shadowOpacity: 0.4, shadowRadius: 10, shadowOffset: { width: 3, height: 4 }, elevation: 8,
+    width: 64, height: 64, alignItems: 'center', justifyContent: 'center', flexShrink: 0,
   },
-  avatarGradientRing: { position: 'absolute', inset: 0, borderRadius: 29 },
+  avatarGradientRing: { position: 'absolute', inset: 0, borderRadius: RADIUS.full },
   avatarInner: {
-    width: 52, height: 52, borderRadius: 26, overflow: 'hidden', alignItems: 'center',
+    width: 52, height: 52, borderRadius: RADIUS.full, overflow: 'hidden', alignItems: 'center',
     justifyContent: 'center', borderWidth: 0,
   },
-  avatarImg: { width: 52, height: 52, borderRadius: 26 },
+  avatarImg: { width: 52, height: 52, borderRadius: RADIUS.full },
   avatarInitials: { fontSize: 16 },
-  onlineDot: { position: 'absolute', bottom: 1, start: 1, width: 11, height: 11, borderRadius: 6, borderWidth: 2.5 },
+  onlineDot: { position: 'absolute', bottom: 6, start: 6, width: 11, height: 11, borderRadius: RADIUS.full, borderWidth: 2.5 },
   menuHeaderInfo: { flex: 1, gap: 2 },
   menuHeaderName: { fontSize: 15, letterSpacing: -0.1 },
   emailRow: { alignItems: 'center', gap: 5 },
   menuHeaderEmail: { fontSize: 12, flex: 1 },
   membershipPill: {
-    alignItems: 'center', gap: 5, borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3,
+    alignItems: 'center', gap: 5, borderRadius: RADIUS.xl, paddingHorizontal: 8, paddingVertical: 3,
     alignSelf: 'flex-start', borderWidth: 1, marginTop: 2,
   },
-  membershipText: { fontSize: 9.5, textTransform: 'uppercase', letterSpacing: 0.6 },
+  membershipText: { fontSize: 10.5, textTransform: 'uppercase', letterSpacing: 0.6 },
   menuHeaderDivider: { height: 1, marginHorizontal: 18, marginBottom: 12 },
   menuHeaderActions: { paddingHorizontal: 14, paddingBottom: 16 },
   chipRow: { gap: 10, paddingHorizontal: 22, marginBottom: 14 },
   neuChip: {
-    borderRadius: 16,
+    borderRadius: RADIUS.lg,
     paddingVertical: 12,
     paddingHorizontal: 8,
     alignItems: 'center',
     gap: 8,
   },
-  neuChipIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-    shadowColor: NEU_DARK,
-    shadowOpacity: 0.35,
-    shadowRadius: 5,
-    shadowOffset: { width: 3, height: 3 },
-    elevation: 5,
-    borderWidth: 1.1,
-    borderTopColor: 'rgba(255,255,255,0.95)',
-    borderStartColor: 'rgba(255,255,255,0.85)',
-    borderBottomColor: 'rgba(100,116,139,0.2)',
-    borderEndColor: 'rgba(100,116,139,0.15)',
-  },
-  neuChipLabel: { fontSize: 10.5, textAlign: 'center', lineHeight: 14 },
+  neuChipLabel: { fontSize: 11, textAlign: 'center', lineHeight: 17 },
   neuActionPill: {
-    borderRadius: 999,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+    height: 46,
+    gap: 8,
   },
   actionRow: { gap: 8, alignItems: 'stretch' },
   headerActionBtn: {
-    height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', gap: 6,
+    height: 40, borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center', gap: 6,
     overflow: 'hidden', paddingHorizontal: 8, minWidth: 0,
   },
   headerActionBtnStretch: { flex: 1 },
-  headerActionBorder: { position: 'absolute', inset: 0, borderRadius: 12, borderWidth: 1 },
+  headerActionBorder: { position: 'absolute', inset: 0, borderRadius: RADIUS.md, borderWidth: 1 },
   headerActionText: { fontSize: 11.5, letterSpacing: 0.05, flexShrink: 1 },
   headerActionBadge: {
-    position: 'absolute', top: -6, end: -8, minWidth: 14, height: 14, borderRadius: 7,
+    position: 'absolute', top: -6, end: -8, minWidth: 14, height: 14, borderRadius: RADIUS.full,
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3,
   },
-  headerActionBadgeText: { fontSize: 8, fontWeight: '700' },
+  headerActionBadgeText: { fontSize: 10.5, fontWeight: '700' },
 });

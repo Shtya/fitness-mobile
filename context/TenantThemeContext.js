@@ -1,313 +1,226 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { AppState } from 'react-native';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Image } from 'expo-image';
 import apiClient from '../helpers/apiClient';
-import { COLORS as BASE_COLORS, RADIUS as BASE_RADIUS } from '../helpers/theme';
+import SecureStore from '../helpers/secureStore';
+import ENV from '../helpers/env';
+import { applyTheme } from '../helpers/theme';
+import { loadBrandFonts } from '../helpers/brandFonts';
+import { textOverrides } from '../helpers/brandTexts';
+import { setBrandStrings } from '../helpers/i18n';
+import { buildTheme, contrastRatio, DEFAULT_APP_NAME, DEFAULT_BUNDLE, normalizeBundle, resolveMode, themeKeyOf, withAlpha } from '../helpers/brandTheme';
 
-const STORAGE_KEY = '@so7bafit_tenant_branding_v1';
+export { mixHex, withAlpha, buildColorScale } from '../helpers/brandTheme';
 
-function hexToRgb(hex = '#000000') {
-  const raw = String(hex || '').replace('#', '').trim();
-  const full =
-    raw.length === 3
-      ? raw
-          .split('')
-          .map(c => c + c)
-          .join('')
-      : raw.padEnd(6, '0').slice(0, 6);
-  const n = parseInt(full, 16);
-  if (Number.isNaN(n)) return { r: 0, g: 0, b: 0 };
-  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+/** The last signed-in client's branding. Kept after sign-out so the same phone opens branded. */
+export const TENANT_STORAGE_KEY = '@so7bafit_tenant_branding_v1';
+/** Light or dark chosen in the menu, for this phone. */
+export const THEME_MODE_KEY = '@so7bafit_theme_mode';
+
+const normalize = bundle => normalizeBundle(bundle, ENV.API_ROOT);
+const withTimeout = (promise, ms) => Promise.race([Promise.resolve(promise).catch(() => null), new Promise(done => setTimeout(done, ms))]);
+
+/** Everything a branded screen needs on its first frame. Never holds the user up for long. */
+async function preload(branding) {
+  const images = [branding.logoLightUrl, branding.logoDarkUrl, branding.loginBackgroundUrl, branding.splashLogoUrl, branding.headerImageUrl].filter(Boolean);
+  await Promise.all([
+    withTimeout(loadBrandFonts(branding.typography), 3000),
+    images.length ? withTimeout(Image.prefetch(images, 'memory-disk'), 2500) : null,
+  ]);
 }
 
-function rgbToHex({ r, g, b }) {
-  const clamp = v => Math.max(0, Math.min(255, Math.round(v)));
-  return `#${[clamp(r), clamp(g), clamp(b)].map(v => v.toString(16).padStart(2, '0')).join('')}`;
-}
-
-/** Mix `hex` toward `target` by `amount` (0..1). */
-export function mixHex(hex, target, amount = 0.5) {
-  const a = hexToRgb(hex);
-  const t = hexToRgb(target);
-  return rgbToHex({
-    r: a.r + (t.r - a.r) * amount,
-    g: a.g + (t.g - a.g) * amount,
-    b: a.b + (t.b - a.b) * amount,
-  });
-}
-
-export function withAlpha(hex, alpha = 1) {
-  const { r, g, b } = hexToRgb(hex);
-  const a = Math.max(0, Math.min(1, alpha));
-  return `rgba(${r},${g},${b},${a})`;
-}
-
-export function buildColorScale(base, fallbackScale = BASE_COLORS.primary) {
-  const root = base || fallbackScale[500];
-  return {
-    50: mixHex(root, '#ffffff', 0.92),
-    100: mixHex(root, '#ffffff', 0.84),
-    200: mixHex(root, '#ffffff', 0.7),
-    300: mixHex(root, '#ffffff', 0.48),
-    400: mixHex(root, '#ffffff', 0.28),
-    500: root,
-    600: mixHex(root, '#000000', 0.14),
-    700: mixHex(root, '#000000', 0.28),
-    800: mixHex(root, '#000000', 0.42),
-    900: mixHex(root, '#000000', 0.56),
-  };
-}
-
-export const DEFAULT_BRANDING = {
-  tenant: { id: null, name: 'So7baFit', slug: 'so7bafit', status: 'active' },
-  branding: {
-    appName: 'So7baFit',
-    shortName: 'So7ba',
-    tagline: 'Train smarter. Live stronger.',
-    logoLightUrl: null,
-    colors: {
-      primary: BASE_COLORS.primary[500],
-      primaryForeground: '#ffffff',
-      secondary: BASE_COLORS.secondary[500],
-      secondaryForeground: '#ffffff',
-      accent: BASE_COLORS.secondary[400],
-      accentForeground: '#ffffff',
-      background: '#f8fafc',
-      surface: '#ffffff',
-      card: '#ffffff',
-      textPrimary: '#0f172a',
-      textSecondary: '#475569',
-      mutedText: '#94a3b8',
-      border: '#e2e8f0',
-      divider: '#e2e8f0',
-      success: '#10b981',
-      warning: '#f59e0b',
-      danger: '#ef4444',
-      info: '#3b82f6',
-    },
-    radius: { border: BASE_RADIUS.md, button: BASE_RADIUS.lg, card: BASE_RADIUS['2xl'] },
-    brandingVersion: 1,
-  },
-};
-
-function buildColors(brandingColors = {}) {
-  const merged = {
-    ...DEFAULT_BRANDING.branding.colors,
-    ...brandingColors,
-  };
-  const primaryScale = buildColorScale(merged.primary, BASE_COLORS.primary);
-  const secondaryScale = buildColorScale(merged.secondary, BASE_COLORS.secondary);
-
-  return {
-    ...merged,
-    primaryScale,
-    secondaryScale,
-    // Convenience aliases used across navigator / screens
-    gradient: {
-      from: merged.primary,
-      via: primaryScale[700],
-      to: merged.secondary,
-    },
-  };
-}
-
-/** Flat palette for navigation chrome — always derived from tenant branding. */
-export function buildNavPalette(colors = {}) {
-  const c = buildColors(colors);
-  const p = c.primaryScale;
-  const s = c.secondaryScale;
-  return {
-    primary: c.primary,
-    primaryDark: p[700],
-    primaryDeep: p[800],
-    primaryLight: p[400],
-    primary50: p[50],
-    primary100: p[100],
-    primary200: p[200],
-    primary300: p[300],
-    secondary: c.secondary,
-    secondaryDark: s[700],
-    accent: c.accent,
-    onPrimary: c.primaryForeground || '#ffffff',
-    onSecondary: c.secondaryForeground || '#ffffff',
-    background: c.background,
-    surface: c.surface,
-    card: c.card,
-    text: c.textPrimary,
-    textSecondary: c.textSecondary,
-    muted: c.mutedText,
-    border: c.border,
-    divider: c.divider || c.border,
-    success: c.success,
-    warning: c.warning,
-    danger: c.danger,
-    info: c.info,
-    gradient: [c.primary, p[700], c.secondary],
-    radius: {
-      border: DEFAULT_BRANDING.branding.radius.border,
-      button: DEFAULT_BRANDING.branding.radius.button,
-      card: DEFAULT_BRANDING.branding.radius.card,
-    },
-    alpha: (hex, a) => withAlpha(hex || c.primary, a),
-  };
-}
-
-const TenantThemeContext = createContext({
-  ...DEFAULT_BRANDING,
-  colors: buildColors(DEFAULT_BRANDING.branding.colors),
-  palette: buildNavPalette(DEFAULT_BRANDING.branding.colors),
-  appName: 'So7baFit',
-  discoveryToken: null,
-  ready: false,
-  setTenantBranding: () => {},
-  clearTenant: async () => {},
-  refreshBranding: async () => {},
-});
+export const TenantThemeContext = createContext(null);
 
 export function TenantThemeProvider({ children }) {
-  const [tenant, setTenant] = useState(DEFAULT_BRANDING.tenant);
-  const [branding, setBranding] = useState(DEFAULT_BRANDING.branding);
+  'use no memo'; // Applies the theme while rendering, before any screen reads it.
+
+  const [saved, setSaved] = useState(null); // the signed-in organization, also on disk
+  const [preview, setPreview] = useState(null); // the one being signed in to; memory only
   const [discoveryToken, setDiscoveryToken] = useState(null);
   const [ready, setReady] = useState(false);
+  const previewRef = useRef(null);
+  const latestRefresh = useRef(0);
+  const systemScheme = useColorScheme();
+  // The person's own choice from the menu; null follows the organization's setting.
+  const [userMode, setUserModeState] = useState(null);
 
   useEffect(() => {
     (async () => {
       try {
-        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        const mine = await AsyncStorage.getItem(THEME_MODE_KEY);
+        if (mine === 'light' || mine === 'dark') setUserModeState(mine);
+        const raw = await AsyncStorage.getItem(TENANT_STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.tenant) setTenant(parsed.tenant);
-          if (parsed?.branding) setBranding(parsed.branding);
-          if (parsed?.discoveryToken) setDiscoveryToken(parsed.discoveryToken);
+          const bundle = normalize(JSON.parse(raw));
+          await withTimeout(loadBrandFonts(bundle.branding.typography), 3000);
+          setSaved(bundle);
         }
       } catch {}
       setReady(true);
     })();
   }, []);
 
-  const persist = useCallback(async next => {
+  const showPreview = useCallback(bundle => {
+    previewRef.current = bundle;
+    setPreview(bundle);
+  }, []);
+
+  const save = useCallback(async bundle => {
+    // Replaces the previous organization as a whole; nothing is merged across organizations.
+    setSaved(bundle);
     try {
-      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      await AsyncStorage.setItem(TENANT_STORAGE_KEY, JSON.stringify({ ...bundle, cachedAt: Date.now() }));
     } catch {}
   }, []);
 
-  const setTenantBranding = useCallback(
-    async (bundle, token = null) => {
-      if (!bundle) return;
-      const nextTenant = bundle.tenant || DEFAULT_BRANDING.tenant;
-      const nextBranding = {
-        ...DEFAULT_BRANDING.branding,
-        ...(bundle.branding || {}),
-        colors: {
-          ...DEFAULT_BRANDING.branding.colors,
-          ...(bundle.branding?.colors || {}),
-        },
-        radius: {
-          ...DEFAULT_BRANDING.branding.radius,
-          ...(bundle.branding?.radius || {}),
-        },
-      };
-      setTenant(nextTenant);
-      setBranding(nextBranding);
-      if (token !== undefined) setDiscoveryToken(token);
-      await persist({
-        tenant: nextTenant,
-        branding: nextBranding,
-        discoveryToken: token === undefined ? discoveryToken : token,
-        brandingVersion: nextBranding.brandingVersion,
-        cachedAt: Date.now(),
-      });
+  /** Before signing in: wear this organization's look without keeping it. */
+  const previewBranding = useCallback(
+    async (raw, token = null) => {
+      const bundle = normalize(raw);
+      await preload(bundle.branding);
+      setDiscoveryToken(token);
+      showPreview(bundle);
     },
-    [discoveryToken, persist],
+    [showPreview],
   );
+
+  /** Back to what the phone last signed in with, or the platform look. */
+  const endPreview = useCallback(() => {
+    setDiscoveryToken(null);
+    showPreview(null);
+  }, [showPreview]);
+
+  /**
+   * The server picks the organization from the session, so this can only return the client's own.
+   * Offline or on error the current look stays.
+   */
+  const refreshBranding = useCallback(async () => {
+    const mine = ++latestRefresh.current;
+    try {
+      const { accessToken } = await SecureStore.getTokens();
+      if (!accessToken) return null;
+      const { data } = await apiClient.get('/tenant/branding', { silentErrors: true });
+      if (!data?.branding) return null;
+      const bundle = normalize(data);
+      await preload(bundle.branding);
+      // Signed out, or someone else signed in meanwhile: this answer is not theirs.
+      if (mine !== latestRefresh.current || !(await SecureStore.getTokens()).accessToken) return null;
+      await save(bundle);
+      showPreview(null);
+      return data;
+    } catch {
+      return null;
+    }
+  }, [save, showPreview]);
+
+  /** Right after signing in, before the first screen. Never leaves the previous client's look. */
+  const adoptSession = useCallback(async () => {
+    setDiscoveryToken(null);
+    if ((await refreshBranding()) || !previewRef.current) return;
+    await save(previewRef.current);
+    showPreview(null);
+  }, [refreshBranding, save, showPreview]);
+
+  /** Light or dark from the menu: kept on the phone, every screen changes at once (they re-mount through themeKey). */
+  const setUserMode = useCallback(next => {
+    const value = next === 'light' || next === 'dark' ? next : null;
+    setUserModeState(value);
+    (value ? AsyncStorage.setItem(THEME_MODE_KEY, value) : AsyncStorage.removeItem(THEME_MODE_KEY)).catch(() => {});
+  }, []);
 
   const clearTenant = useCallback(async () => {
-    setTenant(DEFAULT_BRANDING.tenant);
-    setBranding(DEFAULT_BRANDING.branding);
-    setDiscoveryToken(null);
+    endPreview();
+    setSaved(null);
     try {
-      await AsyncStorage.removeItem(STORAGE_KEY);
+      await AsyncStorage.removeItem(TENANT_STORAGE_KEY);
     } catch {}
-  }, []);
+  }, [endPreview]);
 
-  const refreshBranding = useCallback(async () => {
-    try {
-      // Prefer authenticated tenant branding (fresh after dashboard edits)
-      try {
-        const { data } = await apiClient.get('/tenant/branding');
-        if (data?.branding) {
-          await setTenantBranding(data, discoveryToken);
-          return data;
-        }
-      } catch {
-        // fall through to public slug endpoint
-      }
-
-      if (tenant?.slug) {
-        const { data } = await apiClient.get(`/public/tenants/${tenant.slug}/branding`);
-        await setTenantBranding(data, discoveryToken);
-        return data;
-      }
-    } catch {}
-    return null;
-  }, [discoveryToken, setTenantBranding, tenant?.slug]);
-
-  // Re-fetch when app returns to foreground so branding edits apply without reinstall
+  // Pick up dashboard edits whenever the app opens or comes back.
   useEffect(() => {
     if (!ready) return undefined;
-    let cancelled = false;
-    const run = () => {
-      if (!cancelled) refreshBranding();
-    };
-    run();
+    refreshBranding();
     const sub = AppState.addEventListener('change', state => {
-      if (state === 'active') run();
+      if (state === 'active') refreshBranding();
     });
-    return () => {
-      cancelled = true;
-      sub.remove();
-    };
-    // Intentionally only when storage hydrate completes — avoid refreshBranding identity loops
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready]);
+    return () => sub.remove();
+  }, [ready, refreshBranding]);
 
-  const colors = useMemo(() => buildColors(branding?.colors), [branding?.colors]);
-  const palette = useMemo(
-    () => ({
-      ...buildNavPalette(branding?.colors),
-      radius: {
-        border: branding?.radius?.border ?? DEFAULT_BRANDING.branding.radius.border,
-        button: branding?.radius?.button ?? DEFAULT_BRANDING.branding.radius.button,
-        card: branding?.radius?.card ?? DEFAULT_BRANDING.branding.radius.card,
-      },
-    }),
-    [branding?.colors, branding?.radius],
-  );
+  const bundle = preview || saved || normalize(DEFAULT_BUNDLE);
+  const { tenant, branding } = bundle;
+  const mode = resolveMode(userMode || branding.themeMode, systemScheme);
+  const { brandingVersion: _ignored, ...look } = branding;
+  const themeKey = themeKeyOf(look, mode);
 
-  const value = useMemo(
-    () => ({
-      ready,
+  const value = useMemo(() => {
+    const theme = buildTheme(branding, mode);
+    applyTheme(theme);
+    setBrandStrings({ overrides: textOverrides(branding.texts), vars: { app: branding.appName, supportEmail: branding.supportEmail || 'info@so7bafit.com' } });
+    return {
       tenant,
       branding,
-      discoveryToken,
-      colors,
-      palette,
-      appName: branding?.appName || 'So7baFit',
-      assets: {
-        // Remote tenant logo wins; otherwise the bundled So7baFit mark (assets/logo.png).
-        logo: branding?.logoLightUrl || branding?.logoDarkUrl || null,
-        logoSource: branding?.logoLightUrl || branding?.logoDarkUrl
-          ? { uri: branding?.logoLightUrl || branding?.logoDarkUrl }
-          : require('../assets/logo.png'),
-      },
-      setTenantBranding,
-      clearTenant,
-      refreshBranding,
-    }),
-    [ready, tenant, branding, discoveryToken, colors, palette, setTenantBranding, clearTenant, refreshBranding],
+      mode,
+      isDark: theme.isDark,
+      themeKey,
+      theme,
+      appName: branding.appName,
+      colors: legacyColors(theme),
+      palette: legacyPalette(theme),
+      assets: buildAssets(branding),
+    };
+    // themeKey covers every visible part of branding and mode.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [themeKey, tenant.id]);
+
+  const api = useMemo(
+    () => ({ ...value, ready, discoveryToken, hasSavedBrand: !!saved, previewBranding, endPreview, adoptSession, refreshBranding, clearTenant, userMode, setUserMode }),
+    [value, ready, discoveryToken, saved, previewBranding, endPreview, adoptSession, refreshBranding, clearTenant, userMode, setUserMode],
   );
 
-  return <TenantThemeContext.Provider value={value}>{children}</TenantThemeContext.Provider>;
+  // The native splash stays up until the remembered brand is in place, so no other look flashes by.
+  return <TenantThemeContext.Provider value={api}>{ready ? children : null}</TenantThemeContext.Provider>;
+}
+
+function buildAssets(b) {
+  const light = b.logoLightUrl || b.logoDarkUrl;
+  const dark = b.logoDarkUrl || b.logoLightUrl;
+  return {
+    logo: light,
+    /** The logo variant that reads on this background color. */
+    logoFor: background => (contrastRatio(background, '#ffffff') > 2.2 ? dark : light),
+    /** Only the upload made for the loading screen; without one the loader picks the logo that reads on its colors. */
+    loadingLogo: b.splashLogoUrl,
+    loginBackground: b.loginBackgroundUrl,
+    headerImage: b.headerImageUrl,
+    placeholder: b.placeholderImageUrl,
+    /** The bundled So7baFit mark may only stand in for So7baFit itself. */
+    isPlatformBrand: b.appName === DEFAULT_APP_NAME,
+  };
+}
+
+/** `colors` shape used by existing screens, already resolved for light or dark. */
+function legacyColors(t) {
+  return {
+    primary: t.primary, primaryForeground: t.onPrimary, secondary: t.secondary, secondaryForeground: t.onSecondary,
+    accent: t.accent, accentForeground: t.onAccent,
+    background: t.background, surface: t.surface, card: t.card, textPrimary: t.text, textSecondary: t.textSub, mutedText: t.textMuted,
+    border: t.border, divider: t.divider, success: t.success.base, warning: t.warning.base, danger: t.danger.base, info: t.info.base,
+    primaryScale: t.primaryScale, secondaryScale: t.secondaryScale,
+    gradient: { from: t.primary, via: t.primaryScale[700], to: t.secondary },
+  };
+}
+
+/** Flat palette for navigation chrome and older screens. */
+function legacyPalette(t) {
+  const p = t.primaryScale;
+  return {
+    primary: t.primary, primaryFg: t.primaryFg, primaryDark: p.ink, primaryDeep: p[800], primaryLight: p[400], primary50: p[50], primary100: p[100], primary200: p[200], primary300: p[300],
+    secondary: t.secondary, secondaryDark: t.secondaryScale[700], accent: t.accent, onPrimary: t.onPrimary, onSecondary: t.onSecondary,
+    background: t.background, surface: t.surface, card: t.card, text: t.text, textSecondary: t.textSub, muted: t.textMuted,
+    border: t.border, divider: t.divider, success: t.success.base, warning: t.warning.base, danger: t.danger.base, info: t.info.base,
+    gradient: [t.primary, p[700], t.secondary], radius: t.radius, alpha: (hex, a) => withAlpha(hex || t.primary, a),
+  };
 }
 
 export function useTenantTheme() {
@@ -315,11 +228,6 @@ export function useTenantTheme() {
 }
 
 export async function discoverTenantByEmail(email) {
-  const { data } = await apiClient.post('/auth/discover-tenant', { email });
-  return data;
-}
-
-export async function discoverTenantByLicense(licenseKey) {
-  const { data } = await apiClient.post('/auth/discover-tenant-by-license', { licenseKey });
+  const { data } = await apiClient.post('/auth/discover-tenant', { email }, { silentErrors: true });
   return data;
 }

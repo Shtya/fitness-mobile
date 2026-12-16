@@ -28,7 +28,7 @@
     "forgotPassword": "Forgot password?",
     "noAccount": "Don't have an account?",
     "signUp": "Sign up",
-    "noAccountCoach": "Accounts are created by your coach or gym admin.",
+    "noAccountCoach": "No account yet?",
     "needAccount": "Need an account?",
     "contactCoachCta": "Contact your coach",
     "forgotPasswordConfirm": "We will email a one-time code to reset your password for this address.",
@@ -40,27 +40,16 @@
     "showPassword": "Show Password",
     "hidePassword": "Hide Password",
     "signInButton": "Log in",
-    "backToDiscovery": "Back to email or license",
-    "backToDiscoveryHint": "Change organization / license",
     "secureNote": "Fully encrypted and secure",
     "discovery": {
-      "title": "Connect your training space",
-      "subtitle": "Enter the email tied to your membership, or the license key your coach shared. The platform works with any gym or coach.",
-      "tabEmail": "Email",
-      "tabLicense": "License",
-      "emailLabel": "Membership email",
-      "emailPlaceholder": "you@company.com",
-      "licenseLabel": "License key",
-      "licensePlaceholder": "SF-XXXXXX-XXXXXX-XXXX",
-      "continue": "Continue",
-      "skip": "Skip and use default setup",
-      "resolveError": "Could not resolve your organization. Check the details and try again.",
-      "emailNotFound": "This email is not registered to any organization. Check the email or contact your coach.",
+      "title": "Enter your email",
       "invalidEmail": "Please enter a valid email address.",
-      "invalidLicenseFormat": "Invalid license key format. Example: SF-XXXXXX-XXXXXX-XXXX",
-      "invalidLicense": "This license key is invalid or expired.",
-      "hintEmail": "Use the email your coach or gym registered you with.",
-      "hintLicense": "A key your coach or gym shares with members."
+      "next": "Next",
+      "retry": "Try again",
+      "networkError": "Could not connect. Check your internet and try again.",
+      "lead": "Use the email your coach signed you up with.",
+      "heroTitle": "Your training starts here",
+      "heroLead": "Workouts, meals and your coach, all in one place."
     },
     "trust": {
       "encrypted": "Encrypted",
@@ -79,23 +68,31 @@
       "passwordRequired": "Password is required",
       "invalidCredentials": "Incorrect email or password",
       "accountPending": "Your account is under review",
-      "accountSuspended": "Your account is temporarily suspended",
+      "accountSuspended": "Your account is suspended. This also happens when a subscription ends. Contact your coach to reactivate it.",
       "serverError": "Server error, please try again",
       "loginFailed": "Login failed",
       "wrongOrganization": "This account belongs to another organization",
-      "noInternet": "No internet connection"
-    }
+      "noInternet": "No internet connection",
+      "tooManyAttempts": "Too many attempts. Wait a moment and try again.",
+      "serviceUnavailable": "The service is not available right now. Try again in a moment.",
+      "subscriptionExpired": "Your subscription has expired. Contact your coach to renew it.",
+      "subscriptionNotStarted": "Your subscription has not started yet. Contact your coach for the start date.",
+      "organizationSession": "This sign-in link has expired. Tap Change and enter your email again.",
+      "passwordTooShort": "The password must be at least 6 characters."
+    },
+    "changeEmail": "Change",
+    "step": "Step {{current}} of {{total}}",
+    "passwordTitle": "Enter your password",
+    "passwordLead": "One step away from your plan."
   },
   "MyNutrition": {
     "screenTitle": "My Nutrition",
-    "dailyTarget": "Daily Target",
-    "todayCalories": "Today's Calories",
-    "mealsToday": "Today's Meals",
+    "dailyTarget": "Daily target",
+    "todayCalories": "Calories",
+    "mealsToday": "Meals",
     "kcal": "kcal",
     "done": "Done",
-    "mealsCompleted": "Completed Meals",
     "meal": "Meal",
-    "items": "Items",
     "markAll": "Mark All",
     "allMarked": "All Marked",
     "taken": "Taken",
@@ -110,11 +107,7 @@
     "notesTitle": "Coach Notes",
     "historyTitle": "History",
     "noHistory": "No history yet",
-    "pendingChanges": "Changes pending sync",
-    "pendingChangesCount": "{{count}} offline changes — auto-sync when online",
     "syncNow": "Sync Now",
-    "syncingProgress": "Syncing your progress…",
-    "offlineSaved": "Saved offline",
     "days": {
       "saturday": "Saturday",
       "sunday": "Sunday",
@@ -123,6 +116,502 @@
       "wednesday": "Wednesday",
       "thursday": "Thursday",
       "friday": "Friday"
+    },
+    "mealsProgress": "{{taken}} of {{total}} meals completed",
+    "units": {
+      "g": "g",
+      "mg": "mg",
+      "ml": "ml",
+      "count": "pcs"
+    },
+    "eaten": "{{eaten}} of {{total}} kcal eaten",
+    "markMeal": "Mark the whole meal as eaten",
+    "clearMeal": "Clear the whole meal",
+    "viewRecipe": "View recipe",
+    "recipe": "Recipe",
+    "planNotes": "From your coach",
+    "historyHint": "The last 30 days",
+    "allMeals": "All meals",
+    "allDays": "All days",
+    "noMatch": "No logs match your filters",
+    "noMatchHint": "Choose another day or meal.",
+    "noHistoryHint": "What you mark as eaten will show here.",
+    "extras": {
+      "one": "1 extra food",
+      "other": "{{count}} extra foods"
+    },
+    "waitingTag": "Waiting",
+    "adherence": "Adherence {{value}} of 5",
+    "sync": {
+      "offline": "Offline. Showing your saved plan",
+      "offlineWaiting": {
+        "one": "Offline. 1 change is saved on this phone",
+        "other": "Offline. {{count}} changes are saved on this phone"
+      },
+      "syncing": "Saving your changes…",
+      "waiting": {
+        "one": "1 change is waiting to be sent",
+        "other": "{{count}} changes are waiting to be sent"
+      },
+      "refused": {
+        "one": "1 change could not be saved",
+        "other": "{{count}} changes could not be saved"
+      },
+      "stale": "Could not refresh. Showing your saved plan",
+      "updating": "Updating…",
+      "saved": "Everything is saved"
+    },
+    "guide": {
+      "buttonLabel": "Food exchange guide",
+      "title": "Food exchange guide",
+      "subtitle": "Food groups · portions · calories",
+      "disclaimer": "These values are estimates and can vary by brand or preparation. Ask a qualified dietitian for a plan that fits your health needs.",
+      "sections": {
+        "measurements": {
+          "shortTitle": "Measures",
+          "title": "Common measurements",
+          "subtitle": "A quick unit conversion reference",
+          "note": "Keep these measures handy so daily portions stay accurate.",
+          "table": {
+            "headers": [
+              "Unit",
+              "Grams (g)",
+              "Millilitres (ml)"
+            ],
+            "rows": [
+              [
+                "1 tablespoon (Tbsp)",
+                "15 g",
+                "15 ml"
+              ],
+              [
+                "1 teaspoon (Tsp)",
+                "5 g",
+                "5 ml"
+              ],
+              [
+                "4 level tablespoons",
+                "—",
+                "¼ cup"
+              ],
+              [
+                "½ cup",
+                "120 g",
+                "120 ml"
+              ],
+              [
+                "1 full cup",
+                "240 g",
+                "240 ml"
+              ],
+              [
+                "1 ounce (oz)",
+                "30 g",
+                "30 ml"
+              ]
+            ]
+          },
+          "items": []
+        },
+        "dairy": {
+          "shortTitle": "Dairy",
+          "title": "Milk and dairy group",
+          "subtitle": "1 serving = 12 g carbohydrate",
+          "note": "This group covers different milks. Cheese is counted with meats because of its protein. Cream and thick labneh are counted with fats.",
+          "badge": "1 cup = 240 ml",
+          "caloriesInfo": [
+            {
+              "value": "90 kcal",
+              "label": "Fat-free"
+            },
+            {
+              "value": "120 kcal",
+              "label": "Low-fat"
+            },
+            {
+              "value": "150 kcal",
+              "label": "Whole"
+            }
+          ],
+          "itemsTitle": "Exchange list — 1 serving",
+          "items": [
+            {
+              "amount": "1 cup",
+              "name": "Milk (whole / low-fat / fat-free)"
+            },
+            {
+              "amount": "¾ cup",
+              "name": "Yogurt"
+            },
+            {
+              "amount": "1 cup",
+              "name": "Buttermilk"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Evaporated milk"
+            },
+            {
+              "amount": "2 tablespoons",
+              "name": "Dry milk powder"
+            }
+          ]
+        },
+        "grains": {
+          "shortTitle": "Starches",
+          "title": "Grains and starches",
+          "subtitle": "1 serving = 15 g carbohydrate = 80 kcal",
+          "note": "This group includes pasta, rice, starchy vegetables, and cooked legumes such as beans, peas, and lentils, plus foods made from grains.",
+          "badge": "15 g carb / serving",
+          "itemsTitle": "Exchange list — 1 serving",
+          "items": [
+            {
+              "amount": "1 slice",
+              "name": "Bread"
+            },
+            {
+              "amount": "¼ loaf",
+              "name": "Arabic or pita bread"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Cooked oats"
+            },
+            {
+              "amount": "½ cup (4 Tbsp)",
+              "name": "Cooked rice"
+            },
+            {
+              "amount": "½ cup (4 Tbsp)",
+              "name": "Cooked pasta"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Cooked lentils"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Cooked green peas"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Cooked chickpeas"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Cooked beans"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Cooked bulgur"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Corn kernels"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Mashed potato"
+            },
+            {
+              "amount": "1 small",
+              "name": "Baked or boiled potato"
+            },
+            {
+              "amount": "¾ cup",
+              "name": "Puffed breakfast cereal"
+            },
+            {
+              "amount": "2 pieces",
+              "name": "Dry toast"
+            },
+            {
+              "amount": "3 pieces",
+              "name": "Digestive biscuits"
+            },
+            {
+              "amount": "½ piece",
+              "name": "Hamburger or hot-dog bun"
+            },
+            {
+              "amount": "3 tablespoons",
+              "name": "White or wheat flour"
+            },
+            {
+              "amount": "3 cups",
+              "name": "Light popcorn (no butter)"
+            }
+          ]
+        },
+        "vegetables": {
+          "shortTitle": "Vegetables",
+          "title": "Non-starchy vegetables",
+          "subtitle": "1 serving = 5 g carbohydrate = 25 kcal",
+          "note": "Only non-starchy vegetables belong here. Starchy vegetables such as potato, corn, and peas count in the grains and starches group.",
+          "badge": "5 g carb / serving",
+          "itemsTitle": "Exchange list — 1 serving",
+          "items": [
+            {
+              "amount": "1 cup",
+              "name": "Raw vegetables or green salad"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Cooked vegetables (steamed or boiled)"
+            }
+          ]
+        },
+        "fruits": {
+          "shortTitle": "Fruit",
+          "title": "Fruit group",
+          "subtitle": "1 serving = 15 g carbohydrate = 60 kcal",
+          "badge": "60 kcal / serving",
+          "itemsTitle": "Exchange list — 1 serving",
+          "items": [
+            {
+              "amount": "1 medium",
+              "name": "Kiwi"
+            },
+            {
+              "amount": "12",
+              "name": "Cherries"
+            },
+            {
+              "amount": "17 small / 10 large",
+              "name": "Grapes"
+            },
+            {
+              "amount": "1 slice / 1 cup cubes",
+              "name": "Cantaloupe"
+            },
+            {
+              "amount": "2 thin slices / 1¼ cup cubes",
+              "name": "Watermelon"
+            },
+            {
+              "amount": "1 small",
+              "name": "Apple"
+            },
+            {
+              "amount": "1 medium",
+              "name": "Peach"
+            },
+            {
+              "amount": "½ small",
+              "name": "Mango"
+            },
+            {
+              "amount": "2",
+              "name": "Mandarin or clementine"
+            },
+            {
+              "amount": "1 small",
+              "name": "Orange"
+            },
+            {
+              "amount": "1 small",
+              "name": "Pear"
+            },
+            {
+              "amount": "½",
+              "name": "Grapefruit"
+            },
+            {
+              "amount": "1 small / ½ large",
+              "name": "Banana"
+            },
+            {
+              "amount": "½ medium",
+              "name": "Pomegranate"
+            },
+            {
+              "amount": "3",
+              "name": "Dates"
+            },
+            {
+              "amount": "4",
+              "name": "Dried apricots"
+            },
+            {
+              "amount": "1¼",
+              "name": "Dried figs"
+            },
+            {
+              "amount": "2 tablespoons",
+              "name": "Raisins"
+            },
+            {
+              "amount": "¾ cup",
+              "name": "Fresh pineapple or canned in water"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Fresh orange juice"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Apple juice (no added sugar)"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Mango juice"
+            },
+            {
+              "amount": "½ cup",
+              "name": "Mixed fruit juice"
+            }
+          ]
+        },
+        "proteins": {
+          "shortTitle": "Proteins",
+          "title": "Meat and protein group",
+          "subtitle": "0 g carbohydrate — grouped by fat",
+          "note": "This group is split into four fat levels. The standard serving is 30 g in each.",
+          "subGroups": [
+            {
+              "title": "Very lean",
+              "note": "Skinless chicken or turkey breast, fresh tuna or tuna canned in water, shrimp, low-fat cheese, egg whites",
+              "badge": "30 g = 35 kcal",
+              "items": [
+                "30 g low-fat cheese (under 3 g fat)",
+                "30 g cottage cheese",
+                "2 egg whites (no yolk)",
+                "30 g grilled skinless chicken breast",
+                "30 g tuna canned in water (drained)",
+                "30 g boiled shrimp"
+              ]
+            },
+            {
+              "title": "Lean",
+              "note": "Lean beef or veal, skinless chicken thigh, grilled or boiled fish, tuna canned in oil (drained), grated parmesan, liver",
+              "badge": "30 g = 55 kcal",
+              "items": [
+                "30 g grilled turkey",
+                "30 g grilled beef with visible fat removed"
+              ]
+            },
+            {
+              "title": "Medium fat",
+              "note": "Minced meat (under 20% fat), chicken with skin, fried fish, feta, mozzarella, or ricotta, whole egg",
+              "badge": "30 g = 75 kcal",
+              "items": [
+                "1 large whole egg",
+                "30 g medium-fat cheese slices"
+              ]
+            },
+            {
+              "title": "High fat",
+              "note": "Full-fat cheeses such as cheddar, American, and Swiss, sausages, and hot dogs — keep this group small",
+              "badge": "30 g = 100 kcal",
+              "items": [
+                "30 g full-fat feta",
+                "30 g full-fat cheese slices",
+                "30 g cheddar",
+                "30 g hot dog or sausage"
+              ]
+            }
+          ]
+        },
+        "fats": {
+          "shortTitle": "Fats",
+          "title": "Fats and oils",
+          "subtitle": "0 g carbohydrate — 45 kcal / serving",
+          "badge": "45 kcal / serving",
+          "note": "Fats have no carbohydrate but they are calorie-dense. Watch the portion, and choose unsaturated fats when you can.",
+          "itemsTitle": "Exchange list — 1 serving",
+          "items": [
+            {
+              "amount": "1 teaspoon",
+              "name": "Vegetable oil (olive / corn / sunflower)"
+            },
+            {
+              "amount": "1 teaspoon",
+              "name": "Butter (unsalted preferred)"
+            },
+            {
+              "amount": "1 teaspoon",
+              "name": "Ghee or vegetable shortening"
+            },
+            {
+              "amount": "1 teaspoon",
+              "name": "Regular full-fat mayonnaise"
+            },
+            {
+              "amount": "3 teaspoons",
+              "name": "Light mayonnaise"
+            },
+            {
+              "amount": "2 teaspoons",
+              "name": "Tahini"
+            },
+            {
+              "amount": "2 teaspoons",
+              "name": "Natural peanut butter"
+            },
+            {
+              "amount": "1 tablespoon",
+              "name": "Cream cheese"
+            },
+            {
+              "amount": "2 tablespoons",
+              "name": "Heavy cooking cream"
+            },
+            {
+              "amount": "1 tablespoon",
+              "name": "Regular salad dressing"
+            },
+            {
+              "amount": "1 tablespoon",
+              "name": "Seeds (sesame / flax / chia)"
+            },
+            {
+              "amount": "6",
+              "name": "Whole or chopped almonds"
+            },
+            {
+              "amount": "6",
+              "name": "Cashews"
+            },
+            {
+              "amount": "10",
+              "name": "Unsalted roasted peanuts"
+            },
+            {
+              "amount": "8",
+              "name": "Black olives"
+            },
+            {
+              "amount": "10",
+              "name": "Green olives"
+            }
+          ]
+        },
+        "extras": {
+          "shortTitle": "Extras",
+          "title": "Extras and sweeteners",
+          "subtitle": "Under 5 g carb = free — or 15 g carb = 60 kcal",
+          "note": "Foods under 5 g carbohydrate and 20 kcal per serving count as free. Added sugars must be counted in the daily plan.",
+          "itemsTitle": "Common sweeteners and extras",
+          "items": [
+            {
+              "amount": "1 tablespoon",
+              "name": "Ketchup — under 5 g carb / under 20 kcal"
+            },
+            {
+              "amount": "1 tablespoon",
+              "name": "Honey — 15 g carb / 60 kcal"
+            },
+            {
+              "amount": "1 tablespoon",
+              "name": "White or brown sugar — 15 g carb / 60 kcal"
+            },
+            {
+              "amount": "1 tablespoon",
+              "name": "Regular jam — 15 g carb / 60 kcal"
+            }
+          ]
+        }
+      }
     }
   },
   "MyWorkouts": {
@@ -161,7 +650,8 @@
       "synced": "Synced",
       "someFailed": "Some data failed",
       "pendingDraft": "There is unsynced data",
-      "offline": "You are offline"
+      "offline": "You are offline",
+      "offlineSaved": "You are offline. Your sets are saved on this phone and will be sent when you reconnect."
     },
     "notes": {
       "modalTitle": "Workout Notes",
@@ -177,7 +667,8 @@
       "seconds": "seconds",
       "stopAt": "Stopped at",
       "doneTitle": "💪 Rest time is over!",
-      "doneBody": "Time to train again."
+      "doneBody": "Time to train again.",
+      "sec": "SEC"
     },
     "actions": {
       "start": "Start",
@@ -259,6 +750,7 @@
       "close": "Close"
     },
     "podcasts": {
+      "episode": "Podcast {{number}}",
       "playlist": "Playlist",
       "openInYoutube": "Open in YouTube",
       "tapToLoad": "Tap to play"
@@ -312,7 +804,10 @@
     "weeklyReport": "Weekly Report",
     "progress": "Progress",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "logoutConfirmTitle": "Sign out?",
+    "logoutConfirmMessage": "You will be signed out on this phone. Changes not sent yet stay saved until you sign in again.",
+    "darkMode": "Dark mode"
   },
   "sidebar": {
     "logoutTitle": "Log Out",
@@ -333,29 +828,37 @@
     "save": "Save",
     "close": "Close",
     "back": "Back",
-    "confirm": "Confirm"
+    "confirm": "Confirm",
+    "loadFailedTitle": "Could not load this page",
+    "loadFailedHint": "Check your internet connection and try again.",
+    "kg": "kg",
+    "g": "g",
+    "cancel": "Cancel",
+    "ok": "OK",
+    "delete": "Delete",
+    "deleteTitle": "Delete \"{{name}}\"?",
+    "cannotUndo": "This cannot be undone.",
+    "networkError": "Could not connect. Check your internet and try again.",
+    "am": "AM",
+    "pm": "PM",
+    "h24": "24h",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "tomorrow": "Tomorrow",
+    "edit": "Edit"
   },
   "reminders": {
     "title": "Reminders",
     "subtitle": "Manage your personal reminders",
     "next": "Next",
     "now": "Now",
-    "passed": "Passed",
+    "passed": "Over",
     "before": "Before",
     "after": "After",
     "minutesShort": "min",
     "willStartAfter": "Starts after",
     "untitled": "Untitled",
-    "pending": "Pending",
-    "pendingSync": "{{count}} unsaved changes",
-    "retry": "Retry",
-    "dueTitle": "Reminder!",
-    "stats": {
-      "total": "Total",
-      "active": "Active",
-      "today": "Today",
-      "upcoming": "Upcoming"
-    },
+    "dueTitle": "It is time",
     "interval": {
       "unit": {
         "minute": "Minute",
@@ -364,13 +867,6 @@
       }
     },
     "weekday": {
-      "SU": "Sun",
-      "MO": "Mon",
-      "TU": "Tue",
-      "WE": "Wed",
-      "TH": "Thu",
-      "FR": "Fri",
-      "SA": "Sat",
       "sunday": "Sunday",
       "monday": "Monday",
       "tuesday": "Tuesday",
@@ -399,39 +895,28 @@
     },
     "view": {
       "list": "List",
-      "timeline": "Timeline"
+      "timeline": "Schedule"
     },
     "timeline": {
-      "empty": "No reminders for this day",
-      "subtitle": "Today's timeline",
       "status": {
         "past": "Past",
         "now": "Now",
         "upcoming": "Upcoming"
-      },
-      "past": "Past",
-      "now": "Now",
-      "upcoming": "Upcoming"
+      }
     },
     "quick": {
       "title": "Quick Reminder",
-      "after": "Quick",
-      "custom": "Custom...",
-      "alertIn": "Alert in",
-      "createIn": "Create in",
-      "defaultTitle": "Quick alert"
+      "custom": "Another number of minutes",
+      "createIn": "Remind me in",
+      "defaultTitle": "Quick alert",
+      "hint": "Notifies you once, after the time you choose.",
+      "name": "Title"
     },
     "actions": {
       "createNew": "Add",
-      "edit": "Edit",
-      "delete": "Delete",
-      "save": "Save",
-      "cancel": "Cancel",
-      "close": "Close",
       "done": "Done",
       "add": "Add",
-      "snooze": "Snooze",
-      "openCalendar": "Open Calendar"
+      "snooze": "Remind me later"
     },
     "form": {
       "newTitle": "New Reminder",
@@ -439,60 +924,73 @@
       "title": "Title",
       "titlePh": "Reminder title",
       "notes": "Notes",
-      "notesPlaceholder": "Add a note...",
       "notesPh": "Add a note...",
       "mode": "Repeat Type",
-      "modePh": "Choose type",
       "times": "Times",
       "addTime": "Add Time",
       "weekdays": "Weekdays",
       "prayer": "Prayer",
-      "beforeAfter": "Before / After",
-      "minutes": "Minutes",
-      "intervalEvery": "Every how many hours",
-      "intervalStart": "Start time",
-      "todayPrayerTimes": "Today's prayer times"
+      "minutes": "Minutes apart",
+      "intervalEvery": "Repeat every",
+      "intervalStart": "Starts at",
+      "noEnd": "No end",
+      "clearDate": "Remove the date",
+      "removeTime": "Remove the time",
+      "date": "Date",
+      "startDate": "Start date",
+      "endDate": "End date",
+      "monthlyHint": "Repeats on the same day every month.",
+      "important": "Important",
+      "importantHint": "Rings even during quiet hours."
     },
     "errors": {
-      "title": "Title is required",
-      "mode": "Choose a repeat type",
-      "loadFailed": "Unable to load reminders. Check your connection.",
-      "createFailed": "Unable to create reminder"
+      "title": "Write a title",
+      "past": "Choose a time that has not passed.",
+      "endsFirst": "The end date is before the start."
     },
     "empty": {
       "day": "No reminders",
       "title": "No reminders yet",
-      "hint": "Add your reminders to get started"
+      "hint": "Add your first reminder to be notified on time."
     },
     "confirmDelete": "Are you sure you want to delete this reminder?",
-    "permission": {
-      "title": "Notifications permission required",
-      "description": "To make reminders work properly, notifications must be enabled.",
-      "button": "Enable Notifications"
-    },
-    "telegram": {
-      "activate": "Connect Telegram",
-      "loading": "Connecting...",
-      "enabled": "Telegram enabled ✓"
-    },
-    "calendar": {
-      "title": "Calendar",
-      "today": "Today",
-      "subtitle": "Tap a day to see reminders",
-      "remindersOf": "Reminders",
-      "total": "Total:",
-      "noneForDay": "No reminders for this day",
-      "none": "Choose a day to view reminders",
-      "pickDay": "Choose a day"
-    },
     "settings": {
-      "title": "Settings",
-      "timezone": "Time Zone",
-      "city": "City",
-      "country": "Country",
-      "quietFrom": "Quiet from",
-      "quietTo": "Quiet to",
-      "defaultSnooze": "Default Snooze (minutes)"
+      "title": "Settings"
+    },
+    "itIsTime": "It is time",
+    "every": {
+      "minute": {
+        "one": "Every minute",
+        "other": "Every {{count}} minutes"
+      },
+      "hour": {
+        "one": "Every hour",
+        "other": "Every {{count}} hours"
+      },
+      "day": {
+        "one": "Every day",
+        "other": "Every {{count}} days"
+      }
+    },
+    "minuteCount": {
+      "one": "1 minute",
+      "other": "{{count}} minutes"
+    },
+    "prayerAt": "At {{name}}",
+    "prayerAfter": "{{time}} after {{name}}",
+    "prayerBefore": "{{time}} before {{name}}",
+    "finished": "Completed",
+    "off": "Off",
+    "noPrayerTimes": "Prayer times show when you are online",
+    "inTime": "In {{time}}",
+    "snoozed": "Snoozed",
+    "snoozeFor": "Snooze for",
+    "gone": "This reminder was deleted.",
+    "markDone": "Mark as done",
+    "remindIn": "Remind me in {{time}}",
+    "ringCount": {
+      "one": "1 reminder",
+      "other": "{{count}} reminders"
     }
   },
   "creditCard": {
@@ -523,10 +1021,10 @@
     "desc": "Explore your healthy recipes",
     "tabAll": "All",
     "featured": "Featured",
-    "statTotal": "Total Recipes",
+    "statTotal": "Recipes",
     "statTotalSub": "Recipes available",
-    "statAvgCal": "Average Calories",
-    "statAvgPro": "Average Protein",
+    "statAvgCal": "Avg kcal",
+    "statAvgPro": "Avg protein",
     "searchPlaceholder": "Search for a recipe...",
     "filters": "Filter",
     "filterTitle": "Filter Options",
@@ -547,7 +1045,7 @@
     "nutrition": "Nutrition Facts",
     "calories": "Calories",
     "protein": "Protein",
-    "carbs": "Carbohydrates",
+    "carbs": "Carbs",
     "fat": "Fat",
     "ingredients": "Ingredients",
     "creamIngredients": "Cream Ingredients",
@@ -574,12 +1072,28 @@
       "low": "Low Satiety",
       "medium": "Medium Satiety",
       "high": "High Satiety"
-    }
+    },
+    "myFavorites": "My favorites",
+    "recipes": "recipes",
+    "page": "Page {{page}} of {{pages}}",
+    "upTo": "Up to {{kcal}} kcal",
+    "anyCalories": "Any amount",
+    "showResults": "Show recipes",
+    "favoritesHint": "Tap a recipe to open it",
+    "noFavoritesHint": "Tap the heart on a recipe to keep it here",
+    "offlineTitle": "No internet",
+    "offlineHint": "These recipes have not been opened on this phone yet. Connect and try again.",
+    "emptyNone": "Your coach has not added recipes yet",
+    "savedCopy": "No internet. Showing the copy saved on {{date}}"
   },
   "chat": {
     "appbar": {
       "title": "Conversations",
-      "unread": "{{count}} unread messages"
+      "unread": {
+        "one": "1 unread message",
+        "other": "{{count}} unread messages"
+      },
+      "allRead": "You are all caught up"
     },
     "group": "Group",
     "direct": "Direct",
@@ -588,27 +1102,33 @@
       "unread": "Unread",
       "groups": "Groups"
     },
-    "date": {
-      "today": "Today",
-      "yesterday": "Yesterday"
-    },
     "header": {
       "typing": "Typing...",
-      "online": "Online now"
+      "online": "Online now",
+      "members": {
+        "one": "1 member",
+        "other": "{{count}} members"
+      }
     },
     "composer": {
       "placeholder": "Write a message...",
-      "disabled": "Choose a conversation"
+      "offline": "Write a message to send later…"
     },
     "list": {
-      "empty": "No conversations"
+      "empty": "No conversations yet",
+      "emptyUnread": "No unread messages",
+      "emptyGroups": "No groups",
+      "emptyHint": "Find someone to start a conversation.",
+      "emptyHintCoach": "Start by asking your coach anything."
     },
     "empty": {
       "pick": "Choose a conversation",
       "hint": "Choose a conversation from the list to start messaging"
     },
     "search": {
-      "results": "Search Results"
+      "open": "Find a person",
+      "placeholder": "Search by name or email",
+      "none": "No results"
     },
     "preview": {
       "photo": "Photo",
@@ -620,105 +1140,168 @@
       "title": "Send Attachment",
       "photoLibrary": "Photo Library",
       "camera": "Camera",
-      "document": "Document"
+      "document": "Document",
+      "hint": "Up to 6 files in a message"
     },
     "message": {
-      "failed": "Failed to send — tap to retry"
+      "failed": "Not sent",
+      "failedTitle": "The message was not sent",
+      "discard": "Delete message",
+      "waiting": "Waiting",
+      "sent": "Sent",
+      "read": "Read"
     },
     "alerts": {
       "permissionTitle": "Permission needed",
       "micPermission": "Microphone access is required.",
-      "photosPermission": "Photo library access is required.",
       "cameraPermission": "Camera access is required.",
       "errorTitle": "Error",
-      "sendFailed": "Failed to send message",
-      "voiceFailed": "Failed to send voice message",
-      "retryTitle": "Retry",
-      "retryAttachment": "Please reselect the attachment and send it again."
+      "openSettings": "Open settings",
+      "mediaFailed": "The photo could not be shown",
+      "openFailed": "Could not open the conversation. Try again.",
+      "pickFailed": "Could not open the file. Try again.",
+      "recordFailed": "Could not start recording. Try again.",
+      "tooBigTitle": "File is too large",
+      "tooBig": "Not added: {{names}}. The limit is 12 MB for a photo, 50 for a video and 25 for a file.",
+      "tooManyTitle": "Too many files",
+      "tooMany": "You can send up to 6 files in one message."
+    },
+    "noMessagesYet": "No messages yet",
+    "sync": {
+      "offline": "Offline. Write your message and it will be sent when you are back online",
+      "offlineWaiting": {
+        "one": "Offline. 1 message is waiting",
+        "other": "Offline. {{count}} messages are waiting"
+      },
+      "syncing": "Connecting to chat…",
+      "waiting": {
+        "one": "1 message is waiting to be sent",
+        "other": "{{count}} messages are waiting to be sent"
+      },
+      "refused": {
+        "one": "1 message could not be sent",
+        "other": "{{count}} messages could not be sent"
+      },
+      "stale": "Could not refresh. Showing saved conversations"
+    },
+    "you": "You",
+    "draft": "Draft:",
+    "muted": "Muted",
+    "mute": "Mute notifications",
+    "unmute": "Unmute notifications",
+    "options": "Conversation options",
+    "newMessage": "New message",
+    "emoji": "Emoji",
+    "send": "Send",
+    "record": "Record a voice message",
+    "recording": "Recording…",
+    "voicePlay": "Play voice message",
+    "voicePause": "Pause",
+    "voiceOpen": "It cannot be played here. Tap to open it",
+    "toNewest": "Go to the newest message",
+    "newBelow": {
+      "one": "1 new message below",
+      "other": "{{count}} new messages below"
+    },
+    "notSavedTitle": "This conversation is not saved on your phone",
+    "notSavedHint": "Messages will appear when you are back online. You can write one now.",
+    "sayHello": "Start the conversation with a message",
+    "olderOffline": "Older messages appear when you are back online",
+    "quick": {
+      "coach": "Message your coach",
+      "admin": "Message the gym"
     }
   },
   "notifSettings": {
-    "title": "Notification Settings",
-    "subtitle": "Chat & reminder preferences",
     "unifiedTitle": "Notification Settings",
-    "unifiedSubtitle": "Messages, sounds, and reminders",
+    "unifiedSubtitle": "Messages, events and reminders",
     "tabs": {
-      "chat": "Messages",
+      "chat": "General",
       "reminders": "Reminders"
     },
-    "infoNote": "Some notifications depend on system settings. If you're not receiving notifications, check the app settings on your device.",
     "permission": {
-      "granted": "Notifications enabled",
-      "denied": "Notifications disabled",
-      "deniedHint": "Enable notifications from device settings to receive messages",
-      "needsOs": "On in the app — device permission needed",
-      "needsOsHint": "Tap Open Settings, allow notifications for this app, then return here",
-      "openSettings": "Open Settings"
+      "denied": "Notifications are off on this phone",
+      "deniedHint": "You will not get messages or reminders until you allow notifications in the phone's settings.",
+      "openSettings": "Allow notifications"
     },
     "sections": {
-      "master": "Main Control",
-      "appearance": "Message Display",
+      "appearance": "How they appear",
       "alerts": "Alerts",
-      "badge": "App Badge",
-      "muted": "Muted Conversations",
-      "system": "System Settings"
+      "muted": "Muted Conversations"
     },
     "rows": {
       "enable": {
         "title": "Enable Notifications",
-        "subtitle": "Receive notifications for new messages"
+        "subtitle": "Messages, events, reminders and updates"
       },
       "showPreview": {
         "title": "Message Preview",
         "subtitle": "Show message content in the notification"
       },
-      "groupByConvo": {
-        "title": "Group by Conversation",
-        "subtitle": "Group notifications for each conversation together"
-      },
       "sound": {
         "title": "Notification Sound",
-        "subtitle": "Play a sound when receiving a message"
+        "subtitle": "Play a sound with each notification"
       },
       "vibration": {
         "title": "Vibration",
-        "subtitle": "Vibrate the device when receiving a message"
+        "subtitle": "Vibrate with each notification"
       },
       "backgroundOnly": {
-        "title": "Only When Closed",
-        "subtitle": "Notifications only when the app is in the background"
+        "title": "Only outside the app",
+        "subtitle": "Messages do not pop up while you are in the app. Reminders and events always ring."
       },
       "badge": {
         "title": "App Icon Badge",
-        "subtitle": "Show unread message count on the app icon"
+        "subtitle": "Unread messages and notifications on the app icon"
       },
       "systemSettings": {
-        "title": "System Settings",
-        "subtitle": "Open notification settings on the device"
+        "subtitle": "Notification settings on the phone"
+      },
+      "groupByConversation": {
+        "title": "One notification per conversation",
+        "subtitle": "A new message replaces the last one of the same conversation"
       }
     },
     "muted": {
       "none": "No muted conversations",
-      "tapToUnmute": "Tap to unmute",
-      "unmute": "Unmute"
+      "unmute": "Unmute",
+      "unknown": "Conversation"
     },
     "reminder": {
-      "location": "Location & Timezone",
-      "timezone": "Timezone",
-      "city": "City",
+      "city": "City for prayer times",
       "country": "Country",
-      "defaults": "Reminder Defaults",
-      "snooze": "Default snooze",
-      "sound": "Default sound",
+      "snooze": "Snooze time",
+      "sound": "Reminder sound",
       "quiet": "Quiet Hours",
-      "quietStart": "Quiet start",
-      "quietEnd": "Quiet end",
-      "save": "Save reminder settings",
+      "quietStart": "From",
+      "quietEnd": "To",
       "sounds": {
-        "chime": "Chime",
+        "chime": "Phone's sound",
         "soft": "Soft Bell",
         "drop": "Water Drop"
-      }
+      },
+      "quietHint": "Notifications arrive without sound or vibration, except important reminders.",
+      "soundHint": "Choose a sound to hear it.",
+      "snoozeHint": "The first choice when you snooze a reminder.",
+      "cityHint": "Prayer reminders are calculated for it.",
+      "citySearch": "Search for a city",
+      "cityMissing": "This city is not in the list. Write its name in English above, then its country.",
+      "changeCity": "Change",
+      "zoneAuto": "The time zone follows your phone: {{zone}}"
+    },
+    "channels": {
+      "inbox": "General",
+      "chat": "Chat messages",
+      "calendar": "Calendar",
+      "reminder": "Reminders",
+      "rest": "Rest timer",
+      "silent": "{{name}} (silent)",
+      "still": "{{name}} (no sound or vibration)"
+    },
+    "exact": {
+      "title": "Reminders may be late without internet",
+      "hint": "Allow \"Alarms & reminders\" so each reminder rings exactly on time.",
+      "action": "Allow"
     }
   },
   "workspace": {
@@ -751,33 +1334,24 @@
   "calendar": {
     "add": "Add",
     "addToThisDay": "Add to This Day",
-    "today": "Today",
-    "completed": "Completed",
-    "tapToSelect": "Tap any day to view its tasks",
-    "noTasksTitle": "No Tasks",
-    "noTasksSubtitle": "Add a task for this day",
-    "editItem": "Edit Item",
-    "addNewItem": "Add New Item",
+    "noTasksTitle": "Nothing planned",
+    "noTasksSubtitle": "Nothing planned on this day",
+    "editItem": "Edit event",
+    "addNewItem": "New event",
     "titleLabel": "Title",
-    "enterTitle": "Enter title",
+    "enterTitle": "For example: chest workout",
     "note": "Note",
     "addNote": "Add a note...",
-    "toggleNote": "Note",
-    "hideNote": "Hide",
-    "timePlaceholder": "HH:MM (optional)",
     "selectDays": "Select days",
-    "repeatEveryDays": "Repeat every (days)",
+    "repeatEveryDays": "How many days apart?",
     "type": "Type",
     "startDate": "Start Date",
-    "startTime": "Start Time",
+    "startTime": "Time",
     "recurrence": "Recurrence",
-    "cancel": "Cancel",
     "save": "Save",
-    "pendingChanges": "{{count}} pending changes — will sync when online",
     "settings": "Calendar settings",
-    "sound": "Event sounds",
+    "sound": "Event sound",
     "commitment": "Commitment timer",
-    "commitmentRunning": "Running",
     "commitmentPaused": "Paused",
     "start": "Start",
     "pause": "Pause",
@@ -826,13 +1400,50 @@
       "daily": "Daily",
       "weekly": "Weekly",
       "monthly": "Monthly",
-      "every_x_days": "Every X days",
-      "custom": "Custom days"
+      "every_x_days": "Every few days",
+      "custom": "Chosen days"
     },
-    "events": "events",
-    "activeDays": "active days",
-    "monthView": "Month",
-    "selected": "Selected"
+    "calendar": "Calendar",
+    "eventCount": {
+      "one": "{{count}} event",
+      "other": "{{count}} events"
+    },
+    "activeDayCount": {
+      "one": "{{count}} active day",
+      "other": "{{count}} active days"
+    },
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "options": "Options",
+    "doneOf": "{{done}} of {{total}} done",
+    "noneOfType": "Nothing of this type on this day",
+    "deleteAll": "It will be removed from every day it repeats on. This cannot be undone.",
+    "everyDays": {
+      "one": "Daily",
+      "other": "Every {{count}} days"
+    },
+    "dayCount": {
+      "one": "1 day",
+      "other": "{{count}} days"
+    },
+    "needTitle": "Write a title",
+    "needDays": "Choose at least one day",
+    "noTime": "No time",
+    "clearTime": "Remove the time",
+    "timeHint": "You will get a notification at this time.",
+    "noTimeHint": "Choose a time to get a notification.",
+    "soundHint": "When off, notifications arrive without sound.",
+    "commitmentHint": "Count the time since you committed.",
+    "commitmentSince": "Started",
+    "startNow": "Start now",
+    "startFrom": "From a past date",
+    "futureStart": "Choose a time in the past.",
+    "resetTitle": "Reset the commitment timer?",
+    "milestone": {
+      "day": "A full day of commitment",
+      "week": "A full week of commitment",
+      "month": "A full month of commitment"
+    }
   },
   "todo": {
     "todos": "Tasks",
@@ -1020,7 +1631,7 @@
       "subtitle": "Target daily macros",
       "calories": "Calories",
       "protein": "Protein",
-      "carbs": "Carbohydrates",
+      "carbs": "Carbs",
       "fats": "Fats",
       "fiber": "Fiber"
     },
@@ -1047,7 +1658,8 @@
       "activityLevel": "Activity level",
       "points": "Points",
       "defaultRest": "Default rest time",
-      "notes": "Notes"
+      "notes": "Notes",
+      "seconds": "{{count}} seconds"
     },
     "units": {
       "kg": "kg",
@@ -1074,7 +1686,11 @@
       "empty": "No measurements",
       "emptyHint": "Start recording your measurements",
       "historyTitle": "Measurement History",
-      "historySubtitle": "All your recorded measurements"
+      "historySubtitle": "All your recorded measurements",
+      "editTitle": "Edit measurement",
+      "weightRequired": "Enter the weight",
+      "all": "Show all measurements ({{count}})",
+      "less": "Show less"
     },
     "table": {
       "date": "Date",
@@ -1094,7 +1710,33 @@
       "uploading": "Uploading…",
       "uploadSuccess": "Progress photos uploaded",
       "uploadFailed": "Could not upload photos",
-      "permissionDenied": "Photo library permission is required"
+      "permissionDenied": "Photo library permission is required",
+      "add": "Add photos",
+      "send": "Save photos",
+      "weight": "Weight (kg, optional)",
+      "weightBad": "Enter a weight from 20 to 400",
+      "note": "Note (optional)",
+      "fromCamera": "Take a photo",
+      "fromLibrary": "Choose a photo",
+      "cameraDenied": "Allow the app to use the camera in your phone settings.",
+      "needsNetwork": "Adding photos needs an internet connection.",
+      "compare": "Before & after",
+      "compareHint": "Choose two sets to compare",
+      "compareNeeds": "Add two photo sets to compare them",
+      "before": "Before",
+      "after": "After",
+      "change": "Weight difference: {{value}} kg",
+      "tips": "Photo tips",
+      "tip": {
+        "lighting": "Use steady, good lighting.",
+        "distance": "Keep the same distance from the camera.",
+        "angles": "Use the same angles every time.",
+        "cameraHeight": "Keep the camera at mid-body height.",
+        "timer": "Use the timer to hold your pose.",
+        "clothes": "Wear similar clothes.",
+        "background": "Choose a plain, steady background.",
+        "frequency": "Take photos regularly, every week or two."
+      }
     },
     "legal": {
       "title": "Privacy & legal",
@@ -1103,10 +1745,10 @@
       "terms": "Terms of Service",
       "deleteAccount": "Delete my account",
       "deleteConfirmTitle": "Delete account permanently?",
-      "deleteConfirmBody": "This permanently deletes your So7baFit account and associated app data. This cannot be undone.",
+      "deleteConfirmBody": "This permanently deletes your {{app}} account and associated app data. This cannot be undone.",
       "deleteConfirmAction": "Delete forever",
       "deleteCancel": "Cancel",
-      "deleteFailed": "Could not delete account. Try again or email info@so7bafit.com.",
+      "deleteFailed": "Could not delete account. Try again or email {{supportEmail}}.",
       "deleting": "Deleting…"
     },
     "sides": {
@@ -1133,7 +1775,15 @@
         "activity": "Activity Level",
         "nutrition": "Nutrition Targets",
         "training": "Training Settings"
-      }
+      },
+      "birthDateLabel": "Birth date",
+      "outOfRange": "{{field}} must be between {{min}} and {{max}}.",
+      "nameRequired": "Enter your name",
+      "saveFailed": "Could not save your changes. Check your connection and try again.",
+      "range": "Enter a number from {{min}} to {{max}}",
+      "refusedTitle": "Your details were not saved",
+      "refusedText": "The server did not accept the last changes. Undo them, then edit your details again.",
+      "refusedDrop": "Undo the changes"
     },
     "actions": {
       "save": "Save",
@@ -1151,7 +1801,44 @@
       "syncing": "{{count}} changes syncing...",
       "pendingOffline": "{{count}} pending changes - will sync when online",
       "offlineNotice": "You are offline - the measurement will be saved locally and synced later",
-      "pending": "Pending sync"
+      "pending": "Pending sync",
+      "changeFailed": "The change could not be saved. Check your internet connection and try again.",
+      "refused": "This value was not accepted. Delete it and enter it again.",
+      "refusedShort": "Not saved"
+    },
+    "scan": {
+      "short": "Photo scan",
+      "title": "Body scan from photos",
+      "subtitle": "AI estimate",
+      "stepOf": "Step {{n}} of {{total}}",
+      "intro": "Enter your height, take a front and a side photo, then check the estimates before you save them.",
+      "height": "Height (cm)",
+      "less": "One centimetre less",
+      "more": "One centimetre more",
+      "next": "Continue",
+      "disclaimer": "These are estimates, not tape measurements. The server deletes both photos after the analysis.",
+      "frontTitle": "Front photo",
+      "frontHint": "Face the camera with your whole body in the photo, arms slightly away from your body, in close-fitting clothes.",
+      "sideTitle": "Side photo",
+      "sideHint": "Turn 90 degrees and stand straight, with your whole body in the photo.",
+      "analyze": "Analyze the photos",
+      "working": "Analyzing…",
+      "failed": "We could not estimate measurements from these photos. Check your connection and that your whole body shows, then try again.",
+      "needsNetwork": "The analysis needs an internet connection.",
+      "review": "Check and correct the numbers before you save. An empty box could not be estimated.",
+      "replaceTitle": "Replace today's measurements?",
+      "replaceText": "These measurements will take the place of today's. Your saved weight stays.",
+      "replace": "Replace",
+      "fields": {
+        "height": "Height",
+        "shoulderWidth": "Shoulders",
+        "chest": "Chest",
+        "waist": "Waist",
+        "hips": "Hips",
+        "upperArm": "Upper arm",
+        "thigh": "Thigh",
+        "inseam": "Inseam"
+      }
     }
   },
   "Calculator": {
@@ -1203,7 +1890,59 @@
     "clearAll": "Clear All",
     "noFoods": "No foods added",
     "noFoodsSub": "Search and add foods to build your meal",
-    "totals": "Totals"
+    "totals": "Totals",
+    "select": "Select…",
+    "pieces": "pcs",
+    "missing": "Please fill in: {{fields}}",
+    "lossPerMonth": " → ≈{{kg}} kg/month loss",
+    "gainPerMonth": " → ≈{{kg}} kg/month gain",
+    "noChange": " → no change",
+    "kcal": "kcal",
+    "outOfRange": "{{field}} must be between {{min}} and {{max}}.",
+    "disclaimer": "These numbers are general fitness estimates, not medical advice. If you have a health condition, are pregnant, or take medication, check with a doctor before changing your diet.",
+    "activities": {
+      "sedentary": "Sedentary (no exercise)",
+      "light": "Light activity + light training",
+      "moderate": "Moderate activity + regular training",
+      "active": "High activity + daily training",
+      "athlete": "Very high activity / athlete"
+    },
+    "goals": {
+      "cut20": "Aggressive cut −20%",
+      "cut10": "Light cut −10%",
+      "keep": "Maintenance 0%",
+      "bulk10": "Lean bulk +10%",
+      "bulk20": "Aggressive bulk +20%"
+    },
+    "perMonth": "≈ {{kg}} kg a month",
+    "fiber": "Fiber",
+    "fiberShort": "Fiber",
+    "years": "yrs",
+    "cm": "cm",
+    "percent": "%",
+    "save": "Save calculation",
+    "saved": "Saved",
+    "savedOffline": "Saved on this phone, sent when you are online",
+    "savedList": "Saved calculations",
+    "savedListHint": "Tap one to bring its numbers back",
+    "savedEmpty": "No saved calculations",
+    "savedEmptyHint": "Calculate your targets and tap \"Save calculation\".",
+    "waiting": "Waiting for connection",
+    "savedLoaded": "Loaded \"{{name}}\"",
+    "history": "Saved",
+    "resetTitle": "Clear everything?",
+    "resetMessage": "Your body data, goal and the meal you are building will be cleared. Saved calculations stay.",
+    "remove": "Remove {{name}}",
+    "chooseActivity": "Activity level",
+    "chooseGoal": "Goal",
+    "resultTitle": "Your daily targets",
+    "resultHint": "Updates by itself when you change a number",
+    "perServing": "per {{amount}}",
+    "searchTitle": "Find a food",
+    "found": "{{count}} results",
+    "steady": "Your weight stays about the same",
+    "refused": "The server refused this calculation: a number is outside the allowed range. Delete it and calculate again.",
+    "useIt": "Use it"
   },
   "stats": {
     "title": "Statistics",
@@ -1220,7 +1959,9 @@
       "weeklyReport": "Weekly Report",
       "compliance": "Adherence",
       "coachLabel": "Coach",
-      "points": "Points"
+      "points": "Points",
+      "submitted": "Sent",
+      "notSubmitted": "Not sent"
     },
     "kpi": {
       "totalSessions": "Sessions",
@@ -1271,7 +2012,9 @@
       "peakDay": "Peak Day",
       "consistency": "Consistency",
       "less": "Less",
-      "more": "More"
+      "more": "More",
+      "mode_bar": "Bars",
+      "mode_area": "Line"
     },
     "workout": {
       "title": "Workout Statistics",
@@ -1320,7 +2063,8 @@
     "error": {
       "loadFailed": "Failed to load data",
       "retry": "Retry"
-    }
+    },
+    "savedCopy": "No internet. Showing the copy saved on {{date}}"
   },
   "membership": {
     "basic": "Basic",
@@ -1570,7 +2314,23 @@
       "markReadError": "Could not mark note as read",
       "page": "Page {{page}}",
       "prev": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "coachNote": "Coach note"
+    },
+    "offline": {
+      "queued": "No internet. The report is saved on your phone and will be sent automatically when you are back online.",
+      "photos": "Uploading photos needs the internet. Connect and send again, or remove the photos to save the report on your phone.",
+      "waiting": {
+        "one": "1 report is waiting for the internet and will be sent automatically.",
+        "other": "{{count}} reports are waiting for the internet and will be sent automatically."
+      },
+      "refused": "The server did not accept the report for the week of {{week}}. Check the details and send it again."
+    },
+    "saved": {
+      "pick": "Use saved",
+      "rows": "Pick from your measurements",
+      "photos": "Pick from your photos",
+      "empty": "Nothing saved yet"
     }
   },
   "progressDeep": {
@@ -1638,5 +2398,263 @@
     "blockSuccess": "User blocked",
     "blockFailed": "Could not block user",
     "cancel": "Cancel"
+  },
+  "brand": {
+    "about": "About {{app}}",
+    "aboutSub": "Reach us any time",
+    "email": "Email",
+    "phone": "Phone",
+    "whatsapp": "WhatsApp",
+    "website": "Website"
+  },
+  "notifications": {
+    "empty": "No notifications",
+    "title": "Notifications",
+    "tabAll": "All",
+    "tabUnread": "Unread",
+    "markAll": "Mark all as read",
+    "fallbackTitle": "Notification",
+    "unread": {
+      "one": "1 unread notification",
+      "other": "{{count}} unread notifications"
+    },
+    "unreadOne": "Unread",
+    "allRead": "You are all caught up",
+    "emptyUnread": "No unread notifications",
+    "emptyHint": "News about your plan, reports and subscription will be here.",
+    "kinds": {
+      "report": "Weekly report",
+      "birthday": "Greeting",
+      "subscription": "Subscription",
+      "form": "Form",
+      "nutrition": "Nutrition",
+      "workout": "Workout",
+      "calendar": "Calendar",
+      "reminder": "Reminder",
+      "message": "Message",
+      "other": "Alert"
+    }
+  },
+  "a11y": {
+    "refresh": "Refresh",
+    "reset": "Reset",
+    "audio": "Music and radio",
+    "planNotes": "Plan notes",
+    "history": "History",
+    "favorites": "Favorites",
+    "notificationSettings": "Notification settings",
+    "quickReminder": "Quick reminder",
+    "close": "Close",
+    "clear": "Clear",
+    "delete": "Delete",
+    "edit": "Edit",
+    "decrease": "Decrease",
+    "increase": "Increase",
+    "add": "Add",
+    "send": "Send",
+    "record": "Record a voice message",
+    "cancelRecording": "Cancel recording",
+    "playPause": "Play or pause",
+    "seek": "Move in the recording",
+    "openImage": "Open image",
+    "attach": "Attach",
+    "emoji": "Emoji",
+    "back": "Back",
+    "retrySend": "Send again",
+    "toggle": "Turn on or off",
+    "previous": "Previous",
+    "next": "Next",
+    "favorite": "Add to or remove from favorites",
+    "star": "Star",
+    "rate": "Rate",
+    "openPlayer": "Open the player",
+    "markDone": "Mark as done",
+    "removeSet": "Remove the last set",
+    "sync": "Sync now",
+    "settings": "Settings",
+    "confirm": "Save",
+    "showMedia": "Change the photo or video"
+  },
+  "language": {
+    "switching": "Switching language…",
+    "wait": "Please wait a moment"
+  },
+  "startup": {
+    "loading": "Loading",
+    "slow": "This is taking longer than usual. Check your connection, then try again.",
+    "retry": "Try again"
+  },
+  "sync": {
+    "now": "Send now",
+    "offline": "Offline. Showing the last saved copy",
+    "offlineWaiting": {
+      "one": "Offline. 1 change is saved on this phone",
+      "other": "Offline. {{count}} changes are saved on this phone"
+    },
+    "syncing": "Saving…",
+    "waiting": {
+      "one": "1 change is waiting to be sent",
+      "other": "{{count}} changes are waiting to be sent"
+    },
+    "refused": {
+      "one": "1 change could not be saved",
+      "other": "{{count}} changes could not be saved"
+    },
+    "stale": "Could not refresh. Showing the last saved copy",
+    "updating": "Updating…",
+    "saved": "Everything is saved",
+    "waitingOne": "Waiting"
+  },
+  "wallet": {
+    "egp": "EGP",
+    "usd": "USD",
+    "pounds": "Egyptian pounds",
+    "dollars": "US dollars",
+    "add": "Add",
+    "newEntry": "New entry",
+    "amount": "Amount",
+    "notes": "Notes",
+    "available": "Available balance",
+    "everything": "Everything you have",
+    "allEntries": "All entries",
+    "totalOf": "Total: {{value}}",
+    "types": {
+      "money": "Money",
+      "expense": "Spending",
+      "lent": "Lent",
+      "gold": "Gold"
+    },
+    "typeHint": {
+      "money": "Money you received or are waiting for",
+      "expense": "Something you paid for",
+      "lent": "Money you lent to someone",
+      "gold": "Weight and karat, valued at today’s price"
+    },
+    "nameLabel": {
+      "money": "Name",
+      "expense": "Spent on",
+      "lent": "Who has it?",
+      "gold": "Name (optional)"
+    },
+    "namePlaceholder": {
+      "money": "e.g. Salary, freelance",
+      "expense": "e.g. Food, transport",
+      "lent": "Person’s name"
+    },
+    "editTitle": {
+      "money": "Edit money",
+      "expense": "Edit spending",
+      "lent": "Edit loan",
+      "gold": "Edit gold"
+    },
+    "nameMissing": "Enter a name first.",
+    "amountBad": "Enter an amount above zero.",
+    "weightBad": "Enter a weight above zero.",
+    "usdHint": "The dollar is {{rate}} EGP today, so about {{value}}",
+    "noRate": "The dollar rate is not available right now.",
+    "usdRate": "Dollar rate",
+    "inDollars": "In dollars",
+    "weight": "Weight",
+    "karat": "Karat",
+    "karatOf": "{{karat}}K",
+    "goldName": "Gold {{karat}}K",
+    "perGram": "EGP per gram",
+    "gramToday": "Price per gram today",
+    "worthToday": "Worth today",
+    "worthNow": "Estimated value: {{value}}",
+    "noGoldPrice": "The gold price is not available right now.",
+    "receivedOn": "Received on",
+    "expectedOn": "Expected on",
+    "lentOn": "Lent on",
+    "spentOn": "Spent on",
+    "alreadyReceived": "Already received",
+    "alreadyReceivedHint": "Added to your balance now",
+    "fromBalance": "From available balance",
+    "fromBalanceLent": "Turn off if the loan did not come from your balance",
+    "fromBalanceSpend": "Turn off if you did not pay from your balance",
+    "goesInto": "Goes into",
+    "paidFrom": "Paid from",
+    "pocketShort": "This is more than what is there ({{left}}).",
+    "monthly": "Every month",
+    "monthlyMoney": "Like a salary: repeats every month",
+    "monthlySpend": "Like rent: repeats every month",
+    "pockets": {
+      "cash": "Cash",
+      "wallet": "Mobile wallet",
+      "bank": "Bank"
+    },
+    "editBalance": "Edit balance",
+    "balanceModes": {
+      "set": "Set",
+      "add": "Add",
+      "subtract": "Take out"
+    },
+    "balanceAfter": "From {{before}} to {{after}}",
+    "needsOnline": "Adding and taking out need a connection. You can still set the balance offline.",
+    "balanceFailed": "The balance could not be changed. Try again.",
+    "balanceUnknown": "The server did not answer. Check the balance before trying again: the change may have gone through.",
+    "balanceYes": "Yes, deducted",
+    "balanceNo": "No, off balance",
+    "balanceLater": "Deducted on its date",
+    "offBalance": "Off balance",
+    "markReceived": "Mark as received",
+    "markWaiting": "Mark as not received",
+    "waiting": "Saved on the phone. It will be sent when you are online",
+    "refused": "The server refused this change",
+    "forget": "Discard this change",
+    "deleteHint": "Your balance will be worked out without it. This cannot be undone.",
+    "status": {
+      "received": "Received",
+      "pending": "Waiting",
+      "overdue": "Overdue",
+      "lent": "Lent out",
+      "spent": "Spent",
+      "scheduled": "Scheduled"
+    },
+    "parts": {
+      "balance": "Balance",
+      "gold": "Gold",
+      "lent": "Lent out",
+      "pending": "On the way"
+    },
+    "nextMonth": "Expected balance next month",
+    "nextIn": "{{value}} in",
+    "nextOut": "{{value}} out",
+    "rateUsd": "Dollar {{value}}",
+    "rateUsdOld": "Dollar {{value}} (old rate)",
+    "rateGold": "21K gold {{value}} per gram",
+    "empty": "No entries yet",
+    "emptyHint": "Add your first entry and it will show here.",
+    "noMatch": "No entries match these filters",
+    "notReady": "This section is not set up on the server yet",
+    "filters": {
+      "title": "Filters",
+      "status": "Received?",
+      "repeat": "Repeat",
+      "all": "All",
+      "pending": "Waiting",
+      "received": "Received",
+      "monthly": "Every month",
+      "once": "One-time",
+      "min": "Amount above",
+      "days": "Last how many days?",
+      "daysHint": "e.g. 7. Leave empty for all",
+      "clear": "Clear filters"
+    },
+    "chart": {
+      "title": "Daily spending",
+      "total": "Month total: {{value}}",
+      "empty": "No spending in this month"
+    },
+    "calc": {
+      "title": "Wallet calculator",
+      "hint": "Add up what you pick from your wallet",
+      "result": "Result",
+      "fromWallet": "From your wallet",
+      "own": "Add your own value",
+      "ownName": "Name (optional)",
+      "plus": "Add",
+      "minus": "Subtract"
+    }
   }
 }

@@ -1,6 +1,6 @@
 # So7baFit — Apple App Store and Google Play
 
-Replace `DEMO_EMAIL` and `DEMO_PASSWORD` before you submit. Use a real member account that already has a workout plan, a meal plan, and one chat with a coach. If those fields stay as placeholders, the review is rejected.
+Replace `DEMO_EMAIL` and `DEMO_PASSWORD` in the store consoles before you submit. Never write the real values in this file: the repository is public. Use a real member account that already has a workout plan, a meal plan, and one chat with a coach. If those fields stay as placeholders, the review is rejected.
 
 The public description has no commerce wording. The reviewer notes explain that this build has no purchase flow, because that is what Apple checks.
 
@@ -21,7 +21,7 @@ Your coach prepares the plan. You open the app and follow it: today’s workout,
 How to start
 
 1. Open the app and choose Arabic or English.
-2. Connect your training space with the email your coach registered, or the license key your coach shared (SF-XXXXXX-XXXXXX-XXXX). This only links the app to your gym or coach.
+2. Enter the email your coach registered. The app finds your coach or gym from it and shows their name and look.
 3. Sign in with the email and password your coach created. There is no public registration. Forgot password emails a one-time code.
 
 After sign-in you land on My Workouts. The bottom bar has four pages. The round center button opens the other tools.
@@ -77,8 +77,8 @@ Password: DEMO_PASSWORD
 
 Please sign in in this order. The first screen is not the password form.
 
-1. If you see “Connect your training space”, open the Email tab, enter the demo email, and tap Continue. Do not tap Skip. License format, only if needed: SF-XXXXXX-XXXXXX-XXXX.
-2. On the next screen, enter the same email and the password, then Log in. There is no sign-up button. “Forgot password” only emails a one-time code.
+1. The first screen asks only for an email. Enter the demo email and tap Next.
+2. The next screen shows the coach's name and logo, with the email already filled in. Enter the password, then Log in. There is no sign-up button. “Forgot password” only emails a one-time code.
 3. My Workouts is home. Change the day, open an exercise, log weight and reps, mark a set done, and start the rest timer.
 4. Chat on the bottom bar. Open the coach conversation and send a text. On a direct chat, the header button offers Report and Block.
 5. Workspace is a personal calendar. Add one item.
@@ -107,8 +107,8 @@ Health data (weight, measurements, meals, workouts) is stored on the member acco
 
 All or some functionality is restricted.
 Name: Member sign-in
-Email: client@gmail.com
-Password: ahmed-083
+Email: DEMO_EMAIL
+Password: DEMO_PASSWORD
 Other instructions: paste section 3 from “Please sign in in this order”.
 
 Privacy policy URL (store settings, required): https://so7bafit.com/en/privacy

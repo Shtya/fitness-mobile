@@ -4,7 +4,9 @@ import {
   TouchableOpacity, Platform,
 } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { COLORS, getFont } from '../../helpers/theme';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useTranslation } from '../../helpers/i18n';
+import { COLORS, getFont, UI, withAlpha, corner } from '../../helpers/theme';
 
 const ITEM_H   = 64;
 const VISIBLE  = 3;   // only top + selected + bottom
@@ -14,7 +16,7 @@ const hours   = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'))
 const minutes = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'));
 
 // ─── Single drum column ────────────────────────────────────────────────────────
-const DrumColumn = memo(({ items, selectedIndex, onSelect }) => {
+const DrumColumn = memo(function DrumColumn({ items, selectedIndex, onSelect, background }) {
   const translateY  = useRef(new Animated.Value(-selectedIndex * ITEM_H)).current;
   const rawY        = useRef(-selectedIndex * ITEM_H);
   const activeIdx   = useRef(selectedIndex);
@@ -116,7 +118,7 @@ const DrumColumn = memo(({ items, selectedIndex, onSelect }) => {
           const fontSize = dist === 0 ? 54 : dist === 1 ? 28 : 18;
           const opacity  = dist === 0 ? 1  : dist === 1 ? 0.28 : 0;
           const color    = dist === 0
-            ? COLORS.primary[700]
+            ? COLORS.primary.ink
             : COLORS.primary[300];
           const fontWeight = dist === 0 ? '800' : '400';
 
@@ -167,38 +169,16 @@ const DrumColumn = memo(({ items, selectedIndex, onSelect }) => {
         zIndex: 20,
       }} />
 
-      {/* ── top fade: hides the row above ── */}
-      <View pointerEvents="none" style={{
-        position: 'absolute',
-        top: 0, left: 0, right: 0,
-        height: ITEM_H,
-        zIndex: 10,
-        // layered opacity panels for fade effect
-        backgroundColor: 'transparent',
-      }}>
-        {/* solid → transparent, split into thirds */}
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />
-        <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.7)' }} />
-        <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.2)' }} />
-      </View>
-
-      {/* ── bottom fade ── */}
-      <View pointerEvents="none" style={{
-        position: 'absolute',
-        bottom: 0, left: 0, right: 0,
-        height: ITEM_H,
-        zIndex: 10,
-      }}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.2)' }} />
-        <View style={{ flex: 1, backgroundColor: 'rgba(255,255,255,0.7)' }} />
-        <View style={{ flex: 1, backgroundColor: '#FFFFFF' }} />
-      </View>
+      {/* ── fades over the rows above and below, in the colour of the box the wheel sits on ── */}
+      <LinearGradient pointerEvents="none" colors={[background, withAlpha(background, 0.55), withAlpha(background, 0)]} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: ITEM_H, zIndex: 10 }} />
+      <LinearGradient pointerEvents="none" colors={[withAlpha(background, 0), withAlpha(background, 0.55), background]} style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: ITEM_H, zIndex: 10 }} />
     </View>
   );
 });
 
 // ─── TimePicker ────────────────────────────────────────────────────────────────
-const TimePicker = memo(({ value, onChange, isRTL }) => {
+const TimePicker = memo(function TimePicker({ value, onChange, isRTL, background = UI.surface }) {
+  const { t } = useTranslation();
   const parts = (value || '09:00').split(':');
   const initH = Math.min(23, Math.max(0, parseInt(parts[0], 10) || 0));
   const initM = Math.min(59, Math.max(0, parseInt(parts[1], 10) || 0));
@@ -243,11 +223,11 @@ const TimePicker = memo(({ value, onChange, isRTL }) => {
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
           <Text style={{
             fontSize: 13,
-            fontWeight: '700',
-            letterSpacing: 0.6,
-            color: !isPM ? COLORS.primary[700] : COLORS.primary[200],
+            fontFamily: getFont('bold', isRTL),
+            lineHeight: 20,
+            color: !isPM ? UI.primaryFg : UI.textMuted,
           }}>
-            AM.
+            {t('common.am')}
           </Text>
           <View style={{
             height: 2.5,
@@ -261,11 +241,11 @@ const TimePicker = memo(({ value, onChange, isRTL }) => {
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
           <Text style={{
             fontSize: 13,
-            fontWeight: '700',
-            letterSpacing: 0.6,
-            color: isPM ? COLORS.primary[700] : COLORS.primary[200],
+            fontFamily: getFont('bold', isRTL),
+            lineHeight: 20,
+            color: isPM ? UI.primaryFg : UI.textMuted,
           }}>
-            PM.
+            {t('common.pm')}
           </Text>
           <View style={{
             height: 2.5,
@@ -281,6 +261,7 @@ const TimePicker = memo(({ value, onChange, isRTL }) => {
         items={hours}
         selectedIndex={hIdx}
         onSelect={handleHour}
+        background={background}
       />
 
       {/* ── Colon separator ── */}
@@ -306,6 +287,7 @@ const TimePicker = memo(({ value, onChange, isRTL }) => {
         items={minutes}
         selectedIndex={mIdx}
         onSelect={handleMin}
+        background={background}
       />
 
       {/* ── 24h badge ── */}
@@ -316,19 +298,19 @@ const TimePicker = memo(({ value, onChange, isRTL }) => {
       }}>
         <View style={{
           backgroundColor: COLORS.primary[50],
-          borderRadius: 8,
+          borderRadius: corner(8),
           borderWidth: 1,
           borderColor: COLORS.primary[100],
           paddingHorizontal: 6,
           paddingVertical: 4,
         }}>
           <Text style={{
-            fontSize: 10,
-            fontWeight: '700',
-            letterSpacing: 0.5,
-            color: COLORS.primary[500],
+            fontSize: 11,
+            fontFamily: getFont('bold', isRTL),
+            lineHeight: 16,
+            color: UI.primaryFg,
           }}>
-            24h
+            {t('common.h24')}
           </Text>
         </View>
       </View>

@@ -4,6 +4,7 @@ import ENV from './env';
 import SecureStore from './secureStore';
 import CacheManager from './cacheManager';
 import Logger from './logger';
+import { describeRequestError } from './requestError';
 
 import { createRef } from 'react';
 import { router } from 'expo-router';
@@ -12,7 +13,7 @@ export const navigationRef = createRef();
 
 function resetToAuth() {
   try {
-    router.replace('/AuthScreen');
+    router.replace('/TenantDiscoveryScreen');
   } catch {}
 }
 
@@ -31,6 +32,7 @@ const SKIP_REFRESH_URLS = [
   '/auth/logout',
   '/auth/forgot-password',
   '/auth/reset-password',
+  '/auth/discover-tenant',
 ];
 const PUBLIC_URL_PREFIXES = ['/public/'];
 const DEFAULT_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
@@ -57,8 +59,7 @@ async function forceLogout(reason) {
     _pendingQueue = [];
     // Lazy require avoids circular import with NotificationService → apiClient.
     const { sessionTeardown } = require('./sessionTeardown');
-    // Always drop push registration when the session is dead.
-    await sessionTeardown({ unregisterPush: true, serverLogout: false });
+    await sessionTeardown({ serverLogout: false });
     resetToAuth();
   } finally {
     _logoutInFlight = false;
@@ -225,6 +226,8 @@ apiClient.interceptors.response.use(
         return apiClient(original);
       } catch (refreshError) {
         processQueue(refreshError, null);
+        // The network dropped in between: the session is still good, the next request renews it.
+        if (refreshError?.isAxiosError && !refreshError.response) return Promise.reject(refreshError);
         await forceLogout('Token refresh failed — ending session');
         return Promise.reject(refreshError);
       } finally {
@@ -233,17 +236,21 @@ apiClient.interceptors.response.use(
     }
 
     // Callers that handle a failure themselves opt out of the console noise.
-    const log = original?.silentErrors ? Logger.warn : Logger.error;
+    // Being offline, or a 4xx the screen already explains, is not a fault in the app.
+    const log = !original?.silentErrors && error.response?.status >= 500 ? Logger.error : Logger.warn;
 
+    // Development builds name the full address: which server was asked is often the whole answer.
+    const detail = ENV.IS_DEV ? describeRequestError(error) : null;
     if (!error.response) {
       const reason = error.message || error.code || 'Network Error';
       log(
         `API network ${original?.method?.toUpperCase() || 'REQ'} ${original?.url || ''}`.trim(),
         reason,
+        ...(detail ? [detail.url] : []),
       );
     } else {
       // Never log full response bodies in production (may include PII).
-      log(`API ${error.response.status} ${original?.url || ''}`);
+      log(`API ${error.response.status} ${original?.url || ''}`, ...(detail ? [detail.url, detail.body] : []));
     }
     return Promise.reject(error);
   },

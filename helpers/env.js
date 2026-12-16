@@ -41,13 +41,17 @@ function resolveDevHost() {
 const DEV_HOST = resolveDevHost();
 const DEV_API_ROOT = `http://${DEV_HOST}:${DEV_API_PORT}`;
 
+/** Point a development build at another backend: EXPO_PUBLIC_API_ROOT=http://10.0.2.2:8083 npx expo start */
+// localApiRoot is only ever set for builds made on this machine, never on EAS (see app.config.js).
+const API_ROOT = (__DEV__ && process.env.EXPO_PUBLIC_API_ROOT) || Constants.expoConfig?.extra?.localApiRoot || PROD_API_ROOT;
+
 const ENV = {
   IS_DEV: __DEV__,
   EXPO_PROJECT_ID: '6cda3b8a-aae9-4927-afec-8cd6e7ead825',
   DEV_HOST,
-  BASE_URL: `${PROD_API_ROOT}/api/v1`,
-API_ROOT: PROD_API_ROOT,
-BASE_IMG_URL: PROD_API_ROOT,
+  BASE_URL: `${API_ROOT}/api/v1`,
+  API_ROOT,
+  BASE_IMG_URL: API_ROOT,
   // BASE_URL: __DEV__ ? `${DEV_API_ROOT}/api/v1` : `${PROD_API_ROOT}/api/v1`,
   // API_ROOT: __DEV__ ? DEV_API_ROOT : PROD_API_ROOT,
   // BASE_IMG_URL: __DEV__ ? DEV_API_ROOT : PROD_API_ROOT,

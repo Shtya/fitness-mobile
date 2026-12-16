@@ -1,0 +1,4 @@
+{
+  "platforms": ["android"],
+  "android": { "modules": ["com.so7bafit.exactalarms.ExactAlarmsModule"] }
+}

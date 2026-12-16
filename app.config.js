@@ -2,12 +2,12 @@
  * Dynamic Expo config — keeps cleartext HTTP for local/dev Android builds only.
  * Production EAS profiles force HTTPS-only traffic.
  */
-const appJson = require('./app.json');
 
 const isProdBuild = process.env.EAS_BUILD_PROFILE === 'production';
 
-module.exports = () => {
-  const expo = { ...(appJson.expo || {}) };
+module.exports = ({ config } = {}) => {
+  // Expo passes app.json's "expo" object in as config.
+  const expo = { ...(config || require('./app.json').expo || {}) };
 
   // Display name can be branded; slug MUST match the EAS project linked by projectId.
   expo.name = 'So7baFit';
@@ -22,8 +22,6 @@ module.exports = () => {
   expo.android = {
     ...(expo.android || {}),
     package: 'com.so7bafit.app',
-    // Local Nest API uses http:// — allow only outside production store builds.
-    usesCleartextTraffic: !isProdBuild,
     // Shrink the window when the soft keyboard opens so inputs stay visible.
     softwareKeyboardLayoutMode: 'resize',
   };
@@ -37,13 +35,28 @@ module.exports = () => {
         'expo-notifications',
         {
           icon: './assets/images/notification-icon.png',
-          color: '#A3E635',
+          color: '#2563eb',
           defaultChannel: 'so7bafit_default',
+          sounds: ['./assets/sounds/reminder_soft.wav', './assets/sounds/reminder_drop.wav'],
         },
       ];
     }
     return plugin;
   });
 
-  return { expo };
+  // A release build made on this machine (never on EAS) may point at a local API, to test the
+  // real build against the local backend: EXPO_PUBLIC_API_ROOT=http://10.0.2.2:8081 ./gradlew assembleRelease
+  // EAS sets EAS_BUILD, so store builds always use the production API.
+  expo.extra = { ...(expo.extra || {}), localApiRoot: process.env.EAS_BUILD ? null : process.env.EXPO_PUBLIC_API_ROOT || null };
+
+  // Local Nest API uses http:// — allow it only outside production store builds.
+  // Android receives messages from the server only with this file (Firebase console → Android app com.so7bafit.app).
+  if (require('fs').existsSync('./google-services.json')) {
+    expo.android = { ...expo.android, googleServicesFile: './google-services.json' };
+  }
+
+  expo.plugins.push(['./plugins/withAccentColor', { color: '#2563eb' }]);
+  expo.plugins.push(['./plugins/withCleartextTraffic', { enabled: !isProdBuild }]);
+
+  return expo;
 };

@@ -1,8 +1,8 @@
-import React, { memo, useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
+import React, { memo, useEffect, useRef } from 'react';
+import { View, Text, ScrollView } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { COLORS, RADIUS, SPACING, getFont } from '../../helpers/theme';
-import { useBrandScales } from '../../helpers/brandTokens';
+import { COLORS, RADIUS, SPACING, getFont, UI, withAlpha } from '../../helpers/theme';
+import { SoftButton } from '../../helpers/NeuRaised';
 
 /**
  * Unified header tabs — same visual language as Money (Income / Zakat / …).
@@ -21,40 +21,45 @@ export function HeaderTabs({
   layout = 'scroll',
   compact = false,
 }) {
-  const { primary } = useBrandScales();
   const scrollRef = useRef(null);
-  const [viewportW, setViewportW] = useState(0);
+  // Where everything is: the tabs by key, the window on them, and how far it is scrolled.
+  const at = useRef({ boxes: {}, view: 0, content: 0, x: 0, placed: null }).current;
   const fitLayout = layout === 'fit';
   const innerRow = isRTL ? 'row-reverse' : 'row';
 
   // Logical order: [All, Habit, Task, …]. RTL display: All anchored on the right.
   const visualTabs = isRTL ? [...(tabs || [])].reverse() : tabs || [];
 
-  const scrollToRtlStart = useCallback(
-    (contentW = 0) => {
-      if (fitLayout || !isRTL || !scrollRef.current) return;
-      const maxX = Math.max(0, contentW - viewportW);
-      scrollRef.current.scrollTo({ x: maxX, animated: false });
-    },
-    [fitLayout, isRTL, viewportW],
-  );
-
+  const scrollTo = (x, animated) => {
+    at.x = Math.min(Math.max(0, x), Math.max(0, at.content - at.view));
+    scrollRef.current?.scrollTo({ x: at.x, animated });
+  };
+  /** Arabic starts at the right end; after that the bar only moves to keep the chosen tab in sight. */
+  const settle = animated => {
+    if (fitLayout || !at.view || !at.content) return;
+    const set = `${isRTL}-${visualTabs.length}`;
+    const first = at.placed !== set;
+    if (first) {
+      at.placed = set;
+      scrollTo(isRTL ? at.content : 0, false);
+    }
+    const box = at.boxes[active];
+    if (box && (box.x < at.x || box.x + box.width > at.x + at.view)) scrollTo(box.x - (at.view - box.width) / 2, animated && !first);
+  };
   useEffect(() => {
-    if (fitLayout || !isRTL) return;
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollToEnd?.({ animated: false });
-    });
-  }, [visualTabs.length, isRTL, fitLayout, scrollToRtlStart]);
+    settle(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, isRTL, visualTabs.length]);
 
   const containerStyle = [
     {
-      gap: compact ? 4 : 6,
+      gap: compact ? 6 : 8,
       paddingHorizontal: SPACING[4],
       paddingVertical: SPACING[2],
       flexDirection: 'row',
       flexWrap: 'nowrap',
       alignItems: 'center',
-      justifyContent: 'flex-start',
+      justifyContent: isRTL && !fitLayout ? 'flex-end' : 'flex-start',
       ...(fitLayout ? { width: '100%' } : { flexGrow: 1 }),
     },
     contentContainerStyle,
@@ -70,8 +75,17 @@ export function HeaderTabs({
     const showIcon = !!Icon && !compact;
 
     return (
-      <TouchableOpacity
+      <SoftButton
+        on='header'
+        selected={on}
+        selectedOn='surface'
+        selectedBg={UI.card}
+        size='sm'
         key={String(key)}
+        onLayout={e => {
+          at.boxes[key] = e.nativeEvent.layout;
+          if (on) settle(true);
+        }}
         onPress={() => {
           Haptics.selectionAsync();
           onChange?.(key);
@@ -85,43 +99,38 @@ export function HeaderTabs({
             : undefined
         }
         delayLongPress={380}
-        activeOpacity={0.85}
+        accessibilityRole='tab'
+        accessibilityLabel={hasCount ? `${label}, ${count}` : label}
+        accessibilityState={{ selected: on }}
         style={{
           flexDirection: innerRow,
           alignItems: 'center',
           justifyContent: 'center',
           gap: compact ? 3 : 5,
           paddingHorizontal: compact ? 6 : fitLayout ? SPACING[2] : SPACING[3],
-          paddingVertical: compact ? 6 : 8,
-          borderRadius: RADIUS.lg,
-          backgroundColor: on ? '#fff' : 'rgba(255,255,255,0.10)',
-          borderWidth: 1.2,
-          borderColor: on ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.28)',
+          minHeight: 44,
+          minWidth: 48,
           ...(fitLayout ? { flex: 1, minWidth: 0, flexShrink: 1 } : null),
-          ...(on
-            ? {
-                shadowColor: primary[900] || COLORS.primary[900],
-                shadowOpacity: 0.4,
-                shadowRadius: 7,
-                shadowOffset: { width: 2, height: 4 },
-                elevation: 7,
-              }
-            : null),
         }}>
         {showIcon ? (
           <Icon
-            size={compact ? 10 : 11}
-            color={on ? primary[700] || COLORS.primary[700] : 'rgba(255,255,255,0.65)'}
+            size={compact ? 12 : 14}
+            color={on ? COLORS.primary.ink : withAlpha(UI.onHeader, 0.85)}
             strokeWidth={on ? 2.5 : 2}
           />
         ) : null}
         <Text
           numberOfLines={1}
+          adjustsFontSizeToFit={fitLayout}
+          minimumFontScale={0.8}
           style={{
-            fontSize: compact ? 9 : fitLayout ? 10 : 11,
+            fontSize: compact ? 11 : 12,
+            lineHeight: 19,
             fontFamily: getFont(on ? 'bold' : 'semiBold', isRTL),
-            color: on ? primary[700] || COLORS.primary[700] : 'rgba(255,255,255,0.65)',
+            color: on ? COLORS.primary.ink : withAlpha(UI.onHeader, 0.85),
             flexShrink: 1,
+            // Android can measure a two-word Arabic label a hair too narrow and drop the second word.
+            paddingHorizontal: 2,
             textAlign: 'center',
           }}>
           {label}
@@ -132,19 +141,19 @@ export function HeaderTabs({
               paddingHorizontal: 5,
               paddingVertical: 2,
               borderRadius: RADIUS.md,
-              backgroundColor: on ? primary[100] || COLORS.primary[100] : 'rgba(255,255,255,0.12)',
+              backgroundColor: on ? UI.accent : withAlpha(UI.onHeader, 0.12),
             }}>
             <Text
               style={{
-                fontSize: 9,
+                fontSize: 10.5,
                 fontFamily: getFont('bold', isRTL),
-                color: on ? primary[600] || COLORS.primary[600] : 'rgba(255,255,255,0.55)',
+                color: on ? UI.onAccent : withAlpha(UI.onHeader, 0.85),
               }}>
               {count}
             </Text>
           </View>
         ) : null}
-      </TouchableOpacity>
+      </SoftButton>
     );
   };
 
@@ -175,8 +184,18 @@ export function HeaderTabs({
       horizontal
       showsHorizontalScrollIndicator={false}
       decelerationRate='fast'
-      onLayout={e => setViewportW(e.nativeEvent.layout.width)}
-      onContentSizeChange={w => scrollToRtlStart(w)}
+      scrollEventThrottle={32}
+      onScroll={e => {
+        at.x = e.nativeEvent.contentOffset.x;
+      }}
+      onLayout={e => {
+        at.view = e.nativeEvent.layout.width;
+        settle(false);
+      }}
+      onContentSizeChange={w => {
+        at.content = w;
+        settle(false);
+      }}
       contentContainerStyle={containerStyle}>
       {isRTL ? (
         <>

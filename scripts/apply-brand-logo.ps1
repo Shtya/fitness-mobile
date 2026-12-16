@@ -61,12 +61,25 @@ $c.G.Dispose()
 Save-Png $c.Bmp (Join-Path $imgDir 'android-icon-background.png')
 $c.Bmp.Dispose()
 
-# 4) Splash mark
-$c = New-Canvas 512 $black
-Draw-Contain $c.G $src 512 0.88
+# 4) Splash mark, and the same mark for the opening screen, which starts exactly where the splash ends.
+#    Both without a background. The mark is 70% of the splash picture, so it fits the circle Android 12+ cuts;
+#    components/startup/LogoMark.jsx draws it at the same size (app.json imageWidth x 0.7).
+$markRect = New-Object System.Drawing.Rectangle(424, 192, 718, 652)
+$c = New-Canvas 1024 $transparent
+$mw = 717; $mh = [int][Math]::Round($mw * $markRect.Height / $markRect.Width)
+$c.G.DrawImage($src, (New-Object System.Drawing.Rectangle([int]((1024 - $mw) / 2), [int]((1024 - $mh) / 2), $mw, $mh)), $markRect, [System.Drawing.GraphicsUnit]::Pixel)
 $c.G.Dispose()
 Save-Png $c.Bmp (Join-Path $imgDir 'splash-icon.png')
 $c.Bmp.Dispose()
+
+$mark = New-Object System.Drawing.Bitmap(560, 508, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$mg = [System.Drawing.Graphics]::FromImage($mark)
+$mg.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+$mg.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
+$mg.DrawImage($src, (New-Object System.Drawing.Rectangle(0, 0, 560, 508)), $markRect, [System.Drawing.GraphicsUnit]::Pixel)
+$mg.Dispose()
+Save-Png $mark (Join-Path $imgDir 'logo-mark.png')
+$mark.Dispose()
 
 # 5) Favicon
 $c = New-Canvas 196 $black

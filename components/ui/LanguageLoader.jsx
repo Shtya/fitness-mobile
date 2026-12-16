@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Animated, Easing } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Globe } from 'lucide-react-native';
+import { RADIUS, UI, getFont, themed, withAlpha, SHADOWS } from '../../helpers/theme';
 import { useTranslation } from '../../helpers/i18n';
 
 export default function LanguageLoader({ visible }) {
@@ -11,7 +12,7 @@ export default function LanguageLoader({ visible }) {
 }
 
 function LoaderContent() {
-  const { locale } = useTranslation();
+  const { t, locale } = useTranslation();
   const isArabic = locale === 'ar';
   const overlayOp = useRef(new Animated.Value(0)).current;
 
@@ -169,8 +170,8 @@ function LoaderContent() {
               shadowOpacity: glowOp,
             },
           ]}>
-          <LinearGradient colors={['#2563eb', '#0284c7']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={S.iconGradient}>
-            <Globe size={26} color='#fff' strokeWidth={1.8} />
+          <LinearGradient colors={UI.headerColors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={S.iconGradient}>
+            <Globe size={26} color={UI.onHeader} strokeWidth={1.8} />
           </LinearGradient>
         </Animated.View>
 
@@ -182,8 +183,8 @@ function LoaderContent() {
 
         {/* Labels */}
         {/* Labels */}
-        <Text style={S.label}>{isArabic ? 'جارٍ تغيير اللغة…' : 'Switching language…'}</Text>
-        <Text style={S.sublabel}>{isArabic ? 'يرجى الانتظار لحظة' : 'Please wait a moment'}</Text>
+        <Text style={[S.label, { fontFamily: getFont('semiBold', isArabic) }]}>{t('language.switching')}</Text>
+        <Text style={[S.sublabel, { fontFamily: getFont('regular', isArabic) }]}>{t('language.wait')}</Text>
         {/* Progress bar */}
         <View style={S.progTrack}>
           <Animated.View style={[S.progFill, { width: progWidth }]} />
@@ -200,14 +201,14 @@ function LoaderContent() {
   );
 }
 
-const S = StyleSheet.create({
+const S = themed(() => StyleSheet.create({
   overlay: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(8,12,28,0.82)',
+    backgroundColor: withAlpha(UI.page, 0.88),
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 999,
@@ -215,10 +216,10 @@ const S = StyleSheet.create({
 
   card: {
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.07)',
+    backgroundColor: UI.card,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.10)',
-    borderRadius: 24,
+    borderColor: UI.border,
+    borderRadius: RADIUS['2xl'],
     paddingHorizontal: 36,
     paddingTop: 28,
     paddingBottom: 24,
@@ -228,16 +229,14 @@ const S = StyleSheet.create({
   iconWrap: {
     width: 58,
     height: 58,
-    borderRadius: 18,
+    borderRadius: RADIUS.lg,
     marginBottom: 18,
-    shadowColor: '#2563eb',
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 14,
+    ...SHADOWS.tint(UI.headerColors[0]),
   },
   iconGradient: {
     width: 58,
     height: 58,
-    borderRadius: 18,
+    borderRadius: RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -253,31 +252,30 @@ const S = StyleSheet.create({
     position: 'absolute',
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: RADIUS.full,
     borderWidth: 3,
-    borderColor: 'rgba(255,255,255,0.10)',
+    borderColor: UI.border,
   },
   ringArc: {
     position: 'absolute',
     width: 40,
     height: 40,
-    borderRadius: 20,
+    borderRadius: RADIUS.full,
     borderWidth: 3,
     borderColor: 'transparent',
-    borderTopColor: '#3b82f6',
-    borderRightColor: '#3b82f6',
+    borderTopColor: UI.primary,
+    borderRightColor: UI.primary,
   },
 
   label: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#f1f5f9',
+    color: UI.text,
     letterSpacing: -0.1,
     textAlign: 'center',
   },
   sublabel: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.40)',
+    color: UI.textSub,
     letterSpacing: 0.3,
     marginTop: 4,
     textAlign: 'center',
@@ -287,13 +285,13 @@ const S = StyleSheet.create({
     width: 100,
     height: 3,
     borderRadius: 2,
-    backgroundColor: 'rgba(255,255,255,0.10)',
+    backgroundColor: UI.border,
     overflow: 'hidden',
     marginTop: 16,
   },
   progFill: {
     height: '100%',
-    backgroundColor: '#3b82f6',
+    backgroundColor: UI.primary,
     borderRadius: 2,
   },
 
@@ -306,6 +304,6 @@ const S = StyleSheet.create({
     width: 5,
     height: 5,
     borderRadius: 2.5,
-    backgroundColor: '#3b82f6',
+    backgroundColor: UI.primary,
   },
-});
+}));

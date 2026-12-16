@@ -1,74 +1,44 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Switch,
-  ActivityIndicator,
-  RefreshControl,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  Modal,
-  useWindowDimensions,
-} from 'react-native';
+import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import Reanimated, { FadeInDown, ZoomIn, useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import {
-  ClipboardList,
-  History,
-  Plus,
-  Star,
-  Utensils,
-  Dumbbell,
-  Ruler,
-  AlertCircle,
-  CheckCircle2,
-  Eye,
-  RefreshCw,
-  Bell,
-  X,
-  Camera,
-} from 'lucide-react-native';
+import { AlertCircle, Bell, Camera, CheckCircle2, ClipboardList, CloudOff, Dumbbell, Eye, History, MessageSquareText, Plus, RefreshCw, Ruler, Utensils } from 'lucide-react-native';
 import { useTranslation } from '../../helpers/i18n';
-import { COLORS, RADIUS, SPACING, getFont } from '../../helpers/theme';
-import { neuRaisedStyle, NEU_BG, NEU_PAGE } from '../../helpers/NeuRaised';
-import { useHideFloatingBar } from '../../components/atoms/GlobalProvider.jsx';
+import { useBarSpace } from '../../helpers/barSpace';
+import { COLORS, RADIUS, SPACING, UI, themed } from '../../helpers/theme';
+import { NEU_PAGE, Soft, SoftButton } from '../../helpers/NeuRaised';
 import CacheManager from '../../helpers/cacheManager';
 import apiClient from '../../helpers/apiClient';
+import { formatDate, formatDateTime, fromDayKey } from '../../helpers/format';
 import {
   FIELD_TEXT,
   MEASURE_FIELDS,
+  PHOTO_FIELDS,
   cleanAnswers,
   currentWeekStart,
   customFields,
   fieldOn,
   fieldRequired,
+  filledOnly,
   isoDate,
   missingRequired,
   sectionOn,
   toNumber,
 } from '../../helpers/weeklyReportForm';
-import { CustomQuestion, ReportPhotos, SectionStack, uploadReportPhotos } from './ReportExtras';
+import { REPORT_HISTORY_KEY, dropWaitingReport, reportOutbox, sendReportLater, useReportOutbox } from '../../helpers/reportOutbox';
+import { HeaderTabs } from '../../components/atoms/HeaderTabs';
+import ScreenHeader, { HeaderButton } from '../../components/atoms/ScreenHeader';
+import { Card, SoftAction } from '../../components/atoms/SoftControls';
+import SoftSheet from '../../components/atoms/SoftSheet';
+import StateView, { LoadErrorView } from '../../components/atoms/StateView';
+import { DayInput, Row, Txt } from '../money/walletParts';
+import { useUserId } from '../workouts/useUser';
+import { CustomQuestion, ReportPhotos, SavedPicker, SectionStack, uploadReportPhotos } from './ReportExtras';
+import { FieldLabel, NiceInput, Note, RatingStars, ReportSkeleton, SectionCard, SwitchRow } from './ReportParts';
 
 const CACHE_TTL = 5 * 60 * 1000;
 const CONFIG_CACHE_KEY = 'weekly_report_config_v1';
-const HISTORY_CACHE_KEY = 'weekly_report_history_v1';
-
-const L = {
-  bg: NEU_PAGE,
-  card: NEU_BG,
-  border: 'rgba(100,116,139,0.16)',
-  text: '#0f172a',
-  textSub: '#475569',
-  textMuted: '#94a3b8',
-  muted: '#e2e8f0',
-};
+const HISTORY_CACHE_KEY = REPORT_HISTORY_KEY;
 
 /** The server first; the saved copy only when it cannot be reached, so new questions and notes show at once. */
 async function withCache(key, fetcher, ttl = CACHE_TTL) {
@@ -163,216 +133,9 @@ async function postWeeklyReport(payload) {
   return data;
 }
 
-function SkeletonPulse({ width, height, radius = 10, style }) {
-  const op = useSharedValue(0.35);
-  useEffect(() => {
-    op.value = withRepeat(withSequence(withTiming(0.75, { duration: 850 }), withTiming(0.35, { duration: 850 })), -1, false);
-  }, []);
-  const anim = useAnimatedStyle(() => ({ opacity: op.value }));
-  return (
-    <Reanimated.View
-      style={[
-        { borderRadius: radius, backgroundColor: COLORS.primary[200] },
-        typeof width === 'number' ? { width, height } : { width: width || '100%', height },
-        style,
-        anim,
-      ]}
-    />
-  );
-}
-
-function ReportSkeleton({ isRTL }) {
-  const row = isRTL ? 'row-reverse' : 'row';
-  return (
-    <View style={{ flex: 1, backgroundColor: NEU_PAGE, paddingHorizontal: SPACING[3], paddingTop: SPACING[2] }}>
-      <View style={{ marginBottom: SPACING[4], overflow: 'hidden', ...neuRaisedStyle(COLORS.primary[700], 1.1, RADIUS['2xl']) }}>
-        <View style={{ backgroundColor: COLORS.primary[800], padding: SPACING[4] }}>
-          <View style={{ flexDirection: row, alignItems: 'center', gap: SPACING[3], marginBottom: SPACING[4] }}>
-            <SkeletonPulse width={44} height={44} radius={RADIUS.xl} />
-            <View style={{ flex: 1, gap: 8 }}>
-              <SkeletonPulse width={160} height={18} radius={6} />
-              <SkeletonPulse width={120} height={10} radius={5} />
-            </View>
-            <SkeletonPulse width={36} height={36} radius={RADIUS.lg} />
-          </View>
-          <View style={{ flexDirection: row, gap: 8 }}>
-            <SkeletonPulse height={42} radius={RADIUS.lg} style={{ flex: 1 }} />
-            <SkeletonPulse height={42} radius={RADIUS.lg} style={{ flex: 1 }} />
-          </View>
-        </View>
-      </View>
-      {[0, 1, 2].map(i => (
-        <View key={i} style={{ marginBottom: SPACING[3], padding: SPACING[4], gap: 12, ...neuRaisedStyle(NEU_BG, 0.9, RADIUS['2xl']) }}>
-          <View style={{ flexDirection: row, alignItems: 'center', gap: 10 }}>
-            <SkeletonPulse width={30} height={30} radius={RADIUS.md} />
-            <SkeletonPulse width="40%" height={14} />
-          </View>
-          <SkeletonPulse height={44} radius={RADIUS.lg} />
-          <SkeletonPulse height={44} radius={RADIUS.lg} />
-          <SkeletonPulse height={44} radius={RADIUS.lg} />
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function HistorySkeleton({ isRTL }) {
-  const row = isRTL ? 'row-reverse' : 'row';
-  return (
-    <View style={{ gap: SPACING[3] }}>
-      {[0, 1, 2, 3].map(i => (
-        <View key={i} style={{ padding: SPACING[4], gap: 10, ...neuRaisedStyle(NEU_BG, 0.9, RADIUS['2xl']) }}>
-          <View style={{ flexDirection: row, justifyContent: 'space-between', alignItems: 'center' }}>
-            <View style={{ flex: 1, gap: 8 }}>
-              <SkeletonPulse width="55%" height={14} />
-              <SkeletonPulse width="40%" height={10} />
-              <SkeletonPulse width={88} height={22} radius={RADIUS.full} />
-            </View>
-            <SkeletonPulse width={84} height={34} radius={RADIUS.lg} />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
-function SectionCard({ icon: Icon, title, children, isRTL, fontBold }) {
-  return (
-    <View style={[styles.section, neuRaisedStyle(NEU_BG, 0.95, RADIUS['2xl'])]}>
-      <View style={[styles.sectionHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View style={styles.sectionIcon}>
-          <LinearGradient
-            colors={[COLORS.gradient.from, COLORS.gradient.to]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFillObject}
-          />
-          <Icon size={14} color="#fff" strokeWidth={2.2} />
-        </View>
-        <Text style={[styles.sectionTitle, { fontFamily: fontBold, textAlign: isRTL ? 'right' : 'left' }]}>
-          {title}
-        </Text>
-      </View>
-      <View style={styles.sectionBody}>{children}</View>
-    </View>
-  );
-}
-
-function SwitchRow({ label, value, onChange, description, isRTL, fontMedium, fontRegular }) {
-  return (
-    <View style={[styles.switchRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }, neuRaisedStyle(NEU_BG, 0.55, RADIUS.lg)]}>
-      <View style={{ flex: 1 }}>
-        <Text style={[styles.switchLabel, { fontFamily: fontMedium, textAlign: isRTL ? 'right' : 'left' }]}>
-          {label}
-        </Text>
-        {description ? (
-          <Text style={[styles.switchDesc, { fontFamily: fontRegular, textAlign: isRTL ? 'right' : 'left' }]}>
-            {description}
-          </Text>
-        ) : null}
-      </View>
-      <Switch
-        value={!!value}
-        onValueChange={v => {
-          Haptics.selectionAsync();
-          onChange(v);
-        }}
-        trackColor={{ false: '#d1d5db', true: COLORS.primary[400] }}
-        thumbColor={value ? COLORS.primary[600] : '#f4f4f5'}
-        ios_backgroundColor="#d1d5db"
-      />
-    </View>
-  );
-}
-
-function FieldLabel({ children, isRTL, fontMedium, required }) {
-  return (
-    <Text style={[styles.fieldLabel, { fontFamily: fontMedium, textAlign: isRTL ? 'right' : 'left' }]}>
-      {children}
-      {required ? <Text style={{ color: COLORS.destructive }}> *</Text> : null}
-    </Text>
-  );
-}
-
-function NiceInput({
-  value,
-  onChangeText,
-  placeholder,
-  isRTL,
-  fontRegular,
-  keyboardType = 'default',
-  multiline = false,
-  ...rest
-}) {
-  return (
-    <TextInput
-      value={value}
-      onChangeText={onChangeText}
-      placeholder={placeholder}
-      placeholderTextColor={L.textMuted}
-      keyboardType={keyboardType}
-      multiline={multiline}
-      style={[
-        styles.input,
-        neuRaisedStyle(NEU_BG, 0.65, RADIUS.lg),
-        multiline && { minHeight: 88, textAlignVertical: 'top', paddingTop: 12 },
-        {
-          fontFamily: fontRegular,
-          textAlign: isRTL ? 'right' : 'left',
-          writingDirection: isRTL ? 'rtl' : 'ltr',
-        },
-      ]}
-      {...rest}
-    />
-  );
-}
-
-function RatingStars({ value, onChange, isRTL, fontMedium, t }) {
-  const labels = [
-    '',
-    t('weeklyReport.stars.1'),
-    t('weeklyReport.stars.2'),
-    t('weeklyReport.stars.3'),
-    t('weeklyReport.stars.4'),
-    t('weeklyReport.stars.5'),
-  ];
-  return (
-    <View style={[styles.starsWrap, neuRaisedStyle(NEU_BG, 0.55, RADIUS.lg)]}>
-      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-        {[1, 2, 3, 4, 5].map(n => (
-          <TouchableOpacity
-            key={n}
-            onPress={() => {
-              Haptics.selectionAsync();
-              onChange(n);
-            }}
-            hitSlop={8}>
-            <Star
-              size={28}
-              color={n <= value ? '#fbbf24' : '#cbd5e1'}
-              fill={n <= value ? '#fbbf24' : 'transparent'}
-              strokeWidth={1.6}
-            />
-          </TouchableOpacity>
-        ))}
-        {value > 0 ? (
-          <Text style={{ fontSize: 12, fontFamily: fontMedium, color: COLORS.primary[600], marginHorizontal: 4 }}>
-            {labels[value]}
-          </Text>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-/** `request` ({ tab, id }) comes from a tapped notification: the tab to show and the report whose note to open. */
 export default function WeeklyReportScreen({ request }) {
+  const barSpace = useBarSpace();
   const { t, isRTL } = useTranslation();
-  const fontBold = getFont('bold', isRTL);
-  const fontMedium = getFont('medium', isRTL);
-  const fontRegular = getFont('regular', isRTL);
-  const { width: SW } = useWindowDimensions();
-  const isCompact = SW < 380;
 
   const [tab, setTab] = useState('new');
   const [reportConfig, setReportConfig] = useState(null);
@@ -390,6 +153,12 @@ export default function WeeklyReportScreen({ request }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitOk, setSubmitOk] = useState(false);
+  // Reports written offline, kept on the phone until the server has them.
+  const userId = useUserId();
+  const outbox = useReportOutbox(userId);
+  const [picking, setPicking] = useState(null);
+  const refusedReports = outbox.waiting.filter(x => x.refused);
+  const waitingReports = outbox.waiting.length - refusedReports.length;
 
   const [reports, setReports] = useState([]);
   const [reportsLoading, setReportsLoading] = useState(false);
@@ -400,8 +169,6 @@ export default function WeeklyReportScreen({ request }) {
 
   const [activeReport, setActiveReport] = useState(null);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  useHideFloatingBar(feedbackOpen);
-  const [markingRead, setMarkingRead] = useState(false);
 
   const isSecEnabled = useCallback(
     sectionKey => sectionOn(reportConfig, sectionKey),
@@ -448,7 +215,7 @@ export default function WeeklyReportScreen({ request }) {
 
   useEffect(() => {
     if (tab === 'history') loadHistory(1);
-  }, [tab, loadHistory]);
+  }, [tab, loadHistory, waitingReports]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -490,11 +257,21 @@ export default function WeeklyReportScreen({ request }) {
     setSubmitting(true);
     setSubmitError('');
     setSubmitOk(false);
+    let payload = null;
+    let measured = null;
+    const resetForm = () => {
+      setDiet(emptyDiet());
+      setTraining(emptyTraining());
+      setMeasurements(emptyMeasurements());
+      setAnswers({});
+      setPhotoUris({});
+      setWeekOf(currentWeekStart());
+    };
     try {
       const sizes = Object.fromEntries(
         MEASURE_FIELDS.map(k => [k, isFieldEnabled('measurements', k) ? toNumber(measurements[k]) : null]),
       );
-      const measured = MEASURE_FIELDS.some(k => sizes[k] !== null)
+      measured = MEASURE_FIELDS.some(k => sizes[k] !== null)
         ? { date: measurements.date || isoDate(new Date()), ...sizes }
         : null;
       const photos = await uploadReportPhotos(isSecEnabled('photos') ? photoUris : {}, {
@@ -502,7 +279,7 @@ export default function WeeklyReportScreen({ request }) {
         weight: measured?.weight,
       });
 
-      const payload = {
+      payload = {
         weekOf,
         diet: {
           hungry: yn(diet.hungry),
@@ -539,23 +316,31 @@ export default function WeeklyReportScreen({ request }) {
       };
 
       await postWeeklyReport(payload);
+      await dropWaitingReport(payload.weekOf);
       // Also kept in the profile's measurement history, as on the web. The report already has them, so this never blocks it.
-      if (measured) apiClient.post('/profile/measurements', measured, { silentErrors: true }).catch(() => {});
+      if (measured) apiClient.post('/profile/measurements', filledOnly(measured), { silentErrors: true }).catch(() => {});
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setSubmitOk(true);
-      setDiet(emptyDiet());
-      setTraining(emptyTraining());
-      setMeasurements(emptyMeasurements());
-      setAnswers({});
-      setPhotoUris({});
-      setWeekOf(currentWeekStart());
+      resetForm();
       setTimeout(() => setSubmitOk(false), 3500);
     } catch (e) {
-      const msg =
-        e?.response?.data?.message ||
-        e?.message ||
-        t('weeklyReport.errors.unknown');
-      setSubmitError(typeof msg === 'string' ? msg : t('weeklyReport.errors.unknown'));
+      if (!e?.response && payload) {
+        // No connection: kept on the phone and sent in the background when the network is back.
+        await sendReportLater(payload, measured);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setSubmitOk('queued');
+        resetForm();
+        setTimeout(() => setSubmitOk(false), 5000);
+        return;
+      }
+      if (!e?.response && Object.values(photoUris).some(p => p && !p.url)) {
+        // Photos are uploaded first and need the network; the form stays as it is.
+        setSubmitError(t('weeklyReport.offline.photos'));
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        return;
+      }
+      // The server's text is English and technical; say it in the app's language.
+      setSubmitError(e?.response ? t('weeklyReport.errors.unknown') : t('common.networkError'));
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     } finally {
       setSubmitting(false);
@@ -568,7 +353,6 @@ export default function WeeklyReportScreen({ request }) {
       setActiveReport(report);
       setFeedbackOpen(true);
       if (!report.isRead) {
-        setMarkingRead(true);
         try {
           await markReportAsRead(report.id);
           setReports(prev =>
@@ -577,17 +361,13 @@ export default function WeeklyReportScreen({ request }) {
           setUnreadCount(c => Math.max(0, c - 1));
           setActiveReport(prev => (prev?.id === report.id ? { ...prev, isRead: true } : prev));
         } catch {
-          Alert.alert(t('common.error'), t('weeklyReport.history.markReadError'));
-        } finally {
-          setMarkingRead(false);
+          // Reading the note is what matters; it stays marked unread and is tried again next time.
         }
       }
     },
-    [t],
+    [],
   );
 
-  const rowDir = isRTL ? 'row-reverse' : 'row';
-  const textAlign = isRTL ? 'right' : 'left';
 
   useEffect(() => {
     if (!request) return;
@@ -600,7 +380,7 @@ export default function WeeklyReportScreen({ request }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request]);
 
-  const common = { t, isRTL, fontMedium, fontRegular };
+  const common = { t, isRTL };
   const asks = customFields(reportConfig);
   const customsOf = section =>
     asks
@@ -621,117 +401,45 @@ export default function WeeklyReportScreen({ request }) {
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={{ margin: 5, borderRadius: RADIUS['2xl'], shadowColor: COLORS.primary[900], shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 5, height: 7 }, elevation: 12 }}>
-          <LinearGradient
-            colors={[COLORS.gradient.from, COLORS.primary[700], '#1a3fbf']}
-            style={{
-              borderRadius: RADIUS['2xl'],
-              overflow: 'hidden',
-              borderWidth: 1.5,
-              borderTopColor: 'rgba(255,255,255,0.38)',
-              borderStartColor: 'rgba(255,255,255,0.28)',
-              borderBottomColor: 'rgba(15,34,128,0.45)',
-              borderEndColor: 'rgba(15,34,128,0.35)',
-            }}>
-            <View style={{ position: 'absolute', width: 280, height: 280, borderRadius: 140, top: -140, start: -80, backgroundColor: 'rgba(255,255,255,0.05)' }} />
-            <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: 100, bottom: -80, end: -60, backgroundColor: 'rgba(255,255,255,0.04)' }} />
-
-            <View style={{ flexDirection: rowDir, alignItems: 'center', padding: 15, gap: SPACING[3] }}>
-              <Reanimated.View
-                entering={ZoomIn.delay(40).duration(320)}
-                style={styles.headerIcon}>
-                <ClipboardList size={20} color="#fff" strokeWidth={1.8} />
-              </Reanimated.View>
-              <Reanimated.View entering={FadeInDown.delay(70).duration(320)} style={{ flex: 1 }}>
-                <View style={{ flexDirection: rowDir, alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <Text style={[styles.headerTitle, { fontFamily: fontBold, textAlign, fontSize: isCompact ? 17 : 20 }]} numberOfLines={1}>
-                    {t('weeklyReport.title')}
-                  </Text>
-                  {unreadCount > 0 ? (
-                    <View style={[styles.badge, { flexDirection: rowDir }]}>
-                      <Bell size={11} color="#92400e" strokeWidth={2.4} />
-                      <Text style={{ fontSize: 11, fontFamily: fontMedium, color: '#92400e' }}>
-                        {t('weeklyReport.unreadBadge', { count: unreadCount })}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-                <Text style={[styles.headerSub, { fontFamily: fontRegular, textAlign }]} numberOfLines={2}>
-                  {t('weeklyReport.subtitle')}
-                </Text>
-              </Reanimated.View>
-              <TouchableOpacity onPress={onRefresh} style={styles.refreshBtn} hitSlop={10}>
-                <RefreshCw size={18} color="#fff" strokeWidth={2.2} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={[styles.tabs, { flexDirection: rowDir, paddingHorizontal: SPACING[4], paddingBottom: SPACING[4] }]}>
-              {[
-                { key: 'new', label: t('weeklyReport.tabs.new'), Icon: Plus },
-                { key: 'history', label: t('weeklyReport.tabs.history'), Icon: History },
-              ].map(item => {
-                const active = tab === item.key;
-                return (
-                  <TouchableOpacity
-                    key={item.key}
-                    onPress={() => {
-                      Haptics.selectionAsync();
-                      setTab(item.key);
-                    }}
-                    style={[
-                      styles.tabBtn,
-                      { flexDirection: rowDir },
-                      active && styles.tabBtnActive,
-                    ]}>
-                    <item.Icon size={14} color={active ? COLORS.primary[700] : 'rgba(255,255,255,0.85)'} />
-                    <Text
-                      style={{
-                        fontSize: isCompact ? 12 : 13,
-                        fontFamily: fontBold,
-                        color: active ? COLORS.primary[700] : 'rgba(255,255,255,0.9)',
-                      }}>
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          </LinearGradient>
-        </View>
+        <ScreenHeader
+          icon={ClipboardList}
+          title={t('weeklyReport.title')}
+          subtitle={unreadCount > 0 ? t('weeklyReport.unreadBadge', { count: unreadCount }) : t('weeklyReport.subtitle')}
+          actions={<HeaderButton icon={RefreshCw} label={t('a11y.refresh')} onPress={onRefresh} />}>
+          <HeaderTabs
+            layout='fit'
+            isRTL={isRTL}
+            active={tab}
+            onChange={setTab}
+            tabs={[
+              { key: 'new', Icon: Plus, label: t('weeklyReport.tabs.new') },
+              { key: 'history', Icon: History, label: t('weeklyReport.tabs.history') },
+            ]}
+          />
+        </ScreenHeader>
 
         {configLoading && tab === 'new' && !reportConfig ? (
-          <ReportSkeleton isRTL={isRTL} />
+          <View style={styles.scroll}><ReportSkeleton /></View>
         ) : (
           <ScrollView
-            contentContainerStyle={styles.scroll}
+            contentContainerStyle={[styles.scroll, { paddingBottom: barSpace }]}
             keyboardShouldPersistTaps="handled"
             refreshControl={
-              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary[600]} />
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary.ink} />
             }>
             {tab === 'new' ? (
               <View style={{ gap: SPACING[4] }}>
-                <SectionCard icon={ClipboardList} title={t('weeklyReport.basics')} isRTL={isRTL} fontBold={fontBold}>
-                  <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required>
-                    {t('weeklyReport.weekOf')}
-                  </FieldLabel>
-                  <NiceInput
-                    value={weekOf}
-                    onChangeText={setWeekOf}
-                    placeholder="YYYY-MM-DD"
-                    isRTL={isRTL}
-                    fontRegular={fontRegular}
-                    autoCapitalize="none"
-                  />
+                <SectionCard icon={ClipboardList} title={t('weeklyReport.basics')}>
+                  {/* Any day picked stands for its week: the report is filed under that week's Monday. */}
+                  <DayInput label={`${t('weeklyReport.weekOf')} *`} value={weekOf} maximumDate={new Date()} onChange={v => setWeekOf(currentWeekStart(fromDayKey(v) || new Date()))} />
                   {isFieldEnabled('training', 'cardioAdherence') ? (
-                    <View style={{ marginTop: SPACING[3] }}>
-                      <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'training', 'cardioAdherence')}>
+                    <View>
+                      <FieldLabel required={fieldRequired(reportConfig, 'training', 'cardioAdherence')}>
                         {t('weeklyReport.cardioAdherence')}
                       </FieldLabel>
                       <RatingStars
                         value={training.cardioAdherence}
                         onChange={n => patchTraining('cardioAdherence', n)}
-                        isRTL={isRTL}
-                        fontMedium={fontMedium}
                         t={t}
                       />
                     </View>
@@ -740,15 +448,12 @@ export default function WeeklyReportScreen({ request }) {
 
                 <SectionStack config={reportConfig}>
                 {isSecEnabled('diet') ? (
-                  <SectionCard sectionId="diet" icon={Utensils} title={t('weeklyReport.diet.title')} isRTL={isRTL} fontBold={fontBold}>
+                  <SectionCard sectionId="diet" icon={Utensils} title={t('weeklyReport.diet.title')}>
                     {isFieldEnabled('diet', 'hungry') ? (
                       <SwitchRow
                         label={t('weeklyReport.diet.hungry')}
                         value={diet.hungry}
                         onChange={v => patchDiet('hungry', v)}
-                        isRTL={isRTL}
-                        fontMedium={fontMedium}
-                        fontRegular={fontRegular}
                       />
                     ) : null}
                     {isFieldEnabled('diet', 'mentalComfort') ? (
@@ -756,9 +461,6 @@ export default function WeeklyReportScreen({ request }) {
                         label={t('weeklyReport.diet.mentalComfort')}
                         value={diet.mentalComfort}
                         onChange={v => patchDiet('mentalComfort', v)}
-                        isRTL={isRTL}
-                        fontMedium={fontMedium}
-                        fontRegular={fontRegular}
                       />
                     ) : null}
                     {isFieldEnabled('diet', 'foodTooMuch') ? (
@@ -766,22 +468,17 @@ export default function WeeklyReportScreen({ request }) {
                         label={t('weeklyReport.diet.foodTooMuch')}
                         value={diet.foodTooMuch}
                         onChange={v => patchDiet('foodTooMuch', v)}
-                        isRTL={isRTL}
-                        fontMedium={fontMedium}
-                        fontRegular={fontRegular}
                       />
                     ) : null}
                     {isFieldEnabled('diet', 'wantSpecific') ? (
-                      <View style={{ marginTop: SPACING[2] }}>
-                        <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'diet', 'wantSpecific')}>
+                      <View>
+                        <FieldLabel required={fieldRequired(reportConfig, 'diet', 'wantSpecific')}>
                           {t('weeklyReport.diet.wantSpecific')}
                         </FieldLabel>
                         <NiceInput
                           value={diet.wantSpecific}
                           onChangeText={v => patchDiet('wantSpecific', v)}
                           placeholder={t('weeklyReport.diet.wantSpecificPh')}
-                          isRTL={isRTL}
-                          fontRegular={fontRegular}
                         />
                       </View>
                     ) : null}
@@ -796,13 +493,10 @@ export default function WeeklyReportScreen({ request }) {
                               dietDeviation: { ...prev.dietDeviation, hasDeviation: v },
                             }))
                           }
-                          isRTL={isRTL}
-                          fontMedium={fontMedium}
-                          fontRegular={fontRegular}
                         />
                         {diet.dietDeviation.hasDeviation ? (
-                          <View style={{ gap: SPACING[2], marginTop: SPACING[2] }}>
-                            <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
+                          <View style={{ gap: 12 }}>
+                            <FieldLabel>
                               {t('weeklyReport.diet.deviationTimes')}
                             </FieldLabel>
                             <NiceInput
@@ -814,10 +508,8 @@ export default function WeeklyReportScreen({ request }) {
                                 }))
                               }
                               keyboardType="number-pad"
-                              isRTL={isRTL}
-                              fontRegular={fontRegular}
                             />
-                            <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
+                            <FieldLabel>
                               {t('weeklyReport.diet.deviationDetails')}
                             </FieldLabel>
                             <NiceInput
@@ -830,8 +522,6 @@ export default function WeeklyReportScreen({ request }) {
                               }
                               placeholder={t('weeklyReport.diet.deviationPh')}
                               multiline
-                              isRTL={isRTL}
-                              fontRegular={fontRegular}
                             />
                           </View>
                         ) : null}
@@ -842,15 +532,12 @@ export default function WeeklyReportScreen({ request }) {
                 ) : null}
 
                 {isSecEnabled('training') ? (
-                  <SectionCard sectionId="training" icon={Dumbbell} title={t('weeklyReport.training.title')} isRTL={isRTL} fontBold={fontBold}>
+                  <SectionCard sectionId="training" icon={Dumbbell} title={t('weeklyReport.training.title')}>
                     {isFieldEnabled('training', 'intensityOk') ? (
                       <SwitchRow
                         label={t('weeklyReport.training.intensityOk')}
                         value={training.intensityOk}
                         onChange={v => patchTraining('intensityOk', v)}
-                        isRTL={isRTL}
-                        fontMedium={fontMedium}
-                        fontRegular={fontRegular}
                       />
                     ) : null}
                     {isFieldEnabled('training', 'shapeChange') ? (
@@ -858,9 +545,6 @@ export default function WeeklyReportScreen({ request }) {
                         label={t('weeklyReport.training.shapeChange')}
                         value={training.shapeChange}
                         onChange={v => patchTraining('shapeChange', v)}
-                        isRTL={isRTL}
-                        fontMedium={fontMedium}
-                        fontRegular={fontRegular}
                       />
                     ) : null}
                     {isFieldEnabled('training', 'fitnessChange') ? (
@@ -868,9 +552,6 @@ export default function WeeklyReportScreen({ request }) {
                         label={t('weeklyReport.training.fitnessChange')}
                         value={training.fitnessChange}
                         onChange={v => patchTraining('fitnessChange', v)}
-                        isRTL={isRTL}
-                        fontMedium={fontMedium}
-                        fontRegular={fontRegular}
                       />
                     ) : null}
                     {isFieldEnabled('training', 'sleepEnough') ? (
@@ -883,14 +564,11 @@ export default function WeeklyReportScreen({ request }) {
                               sleep: { ...prev.sleep, enough: v },
                             }))
                           }
-                          isRTL={isRTL}
-                          fontMedium={fontMedium}
-                          fontRegular={fontRegular}
                         />
                     ) : null}
                     {isFieldEnabled('training', 'sleepHours') ? (
-                        <View style={{ marginTop: SPACING[2] }}>
-                          <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'training', 'sleepHours')}>
+                        <View>
+                          <FieldLabel required={fieldRequired(reportConfig, 'training', 'sleepHours')}>
                             {t('weeklyReport.training.sleepHours')}
                           </FieldLabel>
                           <NiceInput
@@ -902,8 +580,6 @@ export default function WeeklyReportScreen({ request }) {
                               }))
                             }
                             keyboardType="decimal-pad"
-                            isRTL={isRTL}
-                            fontRegular={fontRegular}
                           />
                         </View>
                     ) : null}
@@ -918,13 +594,10 @@ export default function WeeklyReportScreen({ request }) {
                               daysDeviation: { ...prev.daysDeviation, hasDeviation: v },
                             }))
                           }
-                          isRTL={isRTL}
-                          fontMedium={fontMedium}
-                          fontRegular={fontRegular}
                         />
                         {training.daysDeviation.hasDeviation ? (
-                          <View style={{ gap: SPACING[2], marginTop: SPACING[2] }}>
-                            <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
+                          <View style={{ gap: 12 }}>
+                            <FieldLabel>
                               {t('weeklyReport.training.deviationCount')}
                             </FieldLabel>
                             <NiceInput
@@ -936,10 +609,8 @@ export default function WeeklyReportScreen({ request }) {
                                 }))
                               }
                               keyboardType="number-pad"
-                              isRTL={isRTL}
-                              fontRegular={fontRegular}
                             />
-                            <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
+                            <FieldLabel>
                               {t('weeklyReport.training.deviationReason')}
                             </FieldLabel>
                             <NiceInput
@@ -951,16 +622,14 @@ export default function WeeklyReportScreen({ request }) {
                                 }))
                               }
                               multiline
-                              isRTL={isRTL}
-                              fontRegular={fontRegular}
                             />
                           </View>
                         ) : null}
                       </>
                     ) : null}
                     {isFieldEnabled('training', 'programNotes') ? (
-                      <View style={{ marginTop: SPACING[2] }}>
-                        <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'training', 'programNotes')}>
+                      <View>
+                        <FieldLabel required={fieldRequired(reportConfig, 'training', 'programNotes')}>
                           {t('weeklyReport.training.programNotes')}
                         </FieldLabel>
                         <NiceInput
@@ -968,8 +637,6 @@ export default function WeeklyReportScreen({ request }) {
                           onChangeText={v => patchTraining('programNotes', v)}
                           placeholder={t('weeklyReport.training.programNotesPh')}
                           multiline
-                          isRTL={isRTL}
-                          fontRegular={fontRegular}
                         />
                       </View>
                     ) : null}
@@ -978,32 +645,18 @@ export default function WeeklyReportScreen({ request }) {
                 ) : null}
 
                 {isSecEnabled('measurements') ? (
-                  <SectionCard sectionId="measurements" icon={Ruler} title={t('weeklyReport.measurements.title')} isRTL={isRTL} fontBold={fontBold}>
-                    <Text style={[styles.hint, { fontFamily: fontRegular, textAlign }]}>
-                      {t('weeklyReport.measurements.optionalHint')}
-                    </Text>
-                    <FieldLabel isRTL={isRTL} fontMedium={fontMedium}>
-                      {t('weeklyReport.measurements.date')}
-                    </FieldLabel>
-                    <NiceInput
-                      value={measurements.date}
-                      onChangeText={v => setMeasurements(prev => ({ ...prev, date: v }))}
-                      placeholder="YYYY-MM-DD"
-                      isRTL={isRTL}
-                      fontRegular={fontRegular}
-                      autoCapitalize="none"
-                    />
+                  <SectionCard sectionId="measurements" icon={Ruler} title={t('weeklyReport.measurements.title')} action={<PickSaved label={t('weeklyReport.saved.pick')} spoken={t('weeklyReport.saved.rows')} onPress={() => setPicking('rows')} />}>
+                    <Txt size={12.5} color={UI.textSub}>{t('weeklyReport.measurements.optionalHint')}</Txt>
+                    <DayInput label={t('weeklyReport.measurements.date')} value={measurements.date || isoDate(new Date())} maximumDate={new Date()} onChange={v => setMeasurements(prev => ({ ...prev, date: v }))} />
                     {MEASURE_FIELDS.filter(k => isFieldEnabled('measurements', k)).map(k => (
-                      <View key={k} style={{ marginTop: SPACING[2] }}>
-                        <FieldLabel isRTL={isRTL} fontMedium={fontMedium} required={fieldRequired(reportConfig, 'measurements', k)}>
+                      <View key={k}>
+                        <FieldLabel required={fieldRequired(reportConfig, 'measurements', k)}>
                           {t(`weeklyReport.measurements.${k}`)}
                         </FieldLabel>
                         <NiceInput
                           value={measurements[k]}
                           onChangeText={v => setMeasurements(prev => ({ ...prev, [k]: v }))}
                           keyboardType="decimal-pad"
-                          isRTL={isRTL}
-                          fontRegular={fontRegular}
                         />
                       </View>
                     ))}
@@ -1012,7 +665,7 @@ export default function WeeklyReportScreen({ request }) {
                 ) : null}
 
                 {isSecEnabled('photos') ? (
-                  <SectionCard sectionId="photos" icon={Camera} title={t('weeklyReport.photos.title')} isRTL={isRTL} fontBold={fontBold}>
+                  <SectionCard sectionId="photos" icon={Camera} title={t('weeklyReport.photos.title')} action={<PickSaved label={t('weeklyReport.saved.pick')} spoken={t('weeklyReport.saved.photos')} onPress={() => setPicking('photos')} />}>
                     <ReportPhotos config={reportConfig} uris={photoUris} onChange={setPhotoUris} common={common} />
                     {customsOf('photos')}
                   </SectionCard>
@@ -1021,398 +674,111 @@ export default function WeeklyReportScreen({ request }) {
                 {(reportConfig?.customGroups || [])
                   .filter(g => asks.some(q => q.section === g.id))
                   .map(g => (
-                    <SectionCard key={g.id} sectionId={g.id} icon={ClipboardList} title={g.label || '—'} isRTL={isRTL} fontBold={fontBold}>
+                    <SectionCard key={g.id} sectionId={g.id} icon={ClipboardList} title={g.label || '—'}>
                       {customsOf(g.id)}
                     </SectionCard>
                   ))}
                 </SectionStack>
 
-                <SectionCard icon={Bell} title={t('weeklyReport.notify.title')} isRTL={isRTL} fontBold={fontBold}>
+                <SectionCard icon={Bell} title={t('weeklyReport.notify.title')}>
                   <SwitchRow
                     label={t('weeklyReport.notify.coach')}
                     description={t('weeklyReport.notify.coachDesc')}
                     value={notifyCoach}
                     onChange={setNotifyCoach}
-                    isRTL={isRTL}
-                    fontMedium={fontMedium}
-                    fontRegular={fontRegular}
                   />
                 </SectionCard>
 
-                {submitError ? (
-                  <View style={[styles.alert, styles.alertError, { flexDirection: rowDir }]}>
-                    <AlertCircle size={16} color={COLORS.destructive} />
-                    <Text style={{ flex: 1, fontFamily: fontMedium, color: COLORS.destructive, textAlign, fontSize: 13 }}>
-                      {submitError}
-                    </Text>
-                  </View>
-                ) : null}
-                {submitOk ? (
-                  <View style={[styles.alert, styles.alertOk, { flexDirection: rowDir }]}>
-                    <CheckCircle2 size={16} color={COLORS.lightSuccess} />
-                    <Text style={{ flex: 1, fontFamily: fontMedium, color: COLORS.lightSuccess, textAlign, fontSize: 13 }}>
-                      {t('weeklyReport.success')}
-                    </Text>
-                  </View>
-                ) : null}
-
-                <TouchableOpacity
-                  disabled={!canSubmit || submitting}
-                  onPress={handleSubmit}
-                  activeOpacity={0.85}
-                  style={[styles.submitBtn, (!canSubmit || submitting) && { opacity: 0.55 }]}>
-                  <LinearGradient
-                    colors={[COLORS.gradient.from, COLORS.gradient.via, COLORS.gradient.to]}
-                    start={{ x: 0, y: 0 }}
-                    end={{ x: 1, y: 0 }}
-                    style={[styles.submitGrad, { flexDirection: rowDir }]}>
-                    {submitting ? (
-                      <ActivityIndicator color="#fff" />
-                    ) : (
-                      <ClipboardList size={18} color="#fff" strokeWidth={2.2} />
-                    )}
-                    <Text style={{ fontSize: 15, fontFamily: fontBold, color: '#fff' }}>
-                      {submitting ? t('weeklyReport.submit.sending') : t('weeklyReport.submit.cta')}
-                    </Text>
-                  </LinearGradient>
-                </TouchableOpacity>
+                {waitingReports > 0 && submitOk !== 'queued' ? <Note tone='wait' icon={CloudOff}>{t('weeklyReport.offline.waiting', { count: waitingReports })}</Note> : null}
+                {refusedReports.map(x => (
+                  <Note key={x._id} tone='error' icon={AlertCircle} action={t('common.delete')} onAction={() => reportOutbox.queue.drop(x.dedupeKey)}>
+                    {t('weeklyReport.offline.refused', { week: formatDate(x.dedupeKey, isRTL) })}
+                  </Note>
+                ))}
+                {submitError ? <Note tone='error' icon={AlertCircle}>{submitError}</Note> : null}
+                {submitOk ? <Note tone='ok' icon={CheckCircle2}>{submitOk === 'queued' ? t('weeklyReport.offline.queued') : t('weeklyReport.success')}</Note> : null}
+                <SoftAction icon={ClipboardList} label={submitting ? t('weeklyReport.submit.sending') : t('weeklyReport.submit.cta')} disabled={!canSubmit || submitting} onPress={handleSubmit} />
               </View>
             ) : (
-              <View style={{ gap: SPACING[3] }}>
+              <View style={{ gap: SPACING[4] }}>
                 {reportsLoading && reports.length === 0 ? (
-                  <HistorySkeleton isRTL={isRTL} />
+                  <ReportSkeleton cards={4} lines={1} />
                 ) : reportsError && reports.length === 0 ? (
-                  <View style={styles.centerState}>
-                    <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', marginBottom: 4, ...neuRaisedStyle(NEU_BG, 0.85, 36) }}>
-                      <AlertCircle size={28} color={COLORS.destructive} />
-                    </View>
-                    <Text style={{ marginTop: 10, fontFamily: fontMedium, color: COLORS.destructive, textAlign: 'center' }}>
-                      {reportsError}
-                    </Text>
-                    <TouchableOpacity onPress={() => loadHistory(1)} style={[styles.retryBtn, neuRaisedStyle(NEU_BG, 0.7, RADIUS.lg)]}>
-                      <Text style={{ fontFamily: fontBold, color: COLORS.primary[700] }}>{t('common.retry')}</Text>
-                    </TouchableOpacity>
-                  </View>
+                  <LoadErrorView onRetry={() => loadHistory(1)} />
                 ) : reports.length === 0 ? (
-                  <View style={styles.centerState}>
-                    <View style={{ width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', ...neuRaisedStyle(NEU_BG, 0.85, 36) }}>
-                      <History size={32} color={L.textMuted} />
-                    </View>
-                    <Text style={{ marginTop: 10, fontFamily: fontMedium, color: L.textMuted, textAlign: 'center' }}>
-                      {t('weeklyReport.history.empty')}
-                    </Text>
-                  </View>
+                  <StateView icon={History} title={t('weeklyReport.history.empty')} />
                 ) : (
                   reports.map(r => (
-                    <View key={r.id} style={[styles.historyCard, neuRaisedStyle(NEU_BG, 0.95, RADIUS['2xl'])]}>
-                      <View style={{ flexDirection: rowDir, justifyContent: 'space-between', gap: 10 }}>
+                    <Card key={r.id} style={{ gap: 12 }}>
+                      <Row>
                         <View style={{ flex: 1 }}>
-                          <Text style={{ fontSize: 14, fontFamily: fontBold, color: L.text, textAlign }}>
-                            {t('weeklyReport.history.weekOf')}: {r.weekOf}
-                          </Text>
-                          <Text style={{ fontSize: 11, fontFamily: fontRegular, color: L.textMuted, marginTop: 4, textAlign }}>
-                            {t('weeklyReport.history.createdAt')}:{' '}
-                            {r.created_at || r.createdAt
-                              ? new Date(r.created_at || r.createdAt).toLocaleString()
-                              : '—'}
-                          </Text>
-                          <View style={{ marginTop: 8, flexDirection: rowDir }}>
-                            {r.coachFeedback ? (
-                              <View
-                                style={[
-                                  styles.notePill,
-                                  r.isRead ? styles.noteRead : styles.noteUnread,
-                                ]}>
-                                <Text
-                                  style={{
-                                    fontSize: 11,
-                                    fontFamily: fontMedium,
-                                    color: r.isRead ? '#047857' : '#b45309',
-                                  }}>
-                                  {r.isRead
-                                    ? t('weeklyReport.history.noteRead')
-                                    : t('weeklyReport.history.noteUnread')}
-                                </Text>
-                              </View>
-                            ) : (
-                              <View style={[styles.notePill, styles.noteNone]}>
-                                <Text style={{ fontSize: 11, fontFamily: fontMedium, color: L.textMuted }}>
-                                  {t('weeklyReport.history.noNote')}
-                                </Text>
-                              </View>
-                            )}
-                          </View>
+                          <Txt size={14.5} weight='bold'>{t('weeklyReport.history.weekOf')}: {formatDate(r.weekOf, isRTL) || r.weekOf}</Txt>
+                          <Txt size={12} color={UI.textSub}>
+                            {t('weeklyReport.history.createdAt')}: {r.created_at || r.createdAt ? formatDateTime(r.created_at || r.createdAt, isRTL) : '—'}
+                          </Txt>
                         </View>
-                        {r.coachFeedback ? (
-                          <TouchableOpacity
-                            onPress={() => openFeedback(r)}
-                            style={[styles.viewNoteBtn, { flexDirection: rowDir }]}
-                            activeOpacity={0.8}>
-                            <Eye size={14} color="#fff" />
-                            <Text style={{ fontSize: 12, fontFamily: fontBold, color: '#fff' }}>
-                              {t('weeklyReport.history.viewNote')}
-                            </Text>
-                          </TouchableOpacity>
-                        ) : null}
-                      </View>
-                    </View>
+                        <Soft up={false} size='sm' radius={RADIUS.full} style={{ paddingHorizontal: 12, paddingVertical: 5 }}>
+                          <Txt size={11.5} weight='bold' color={!r.coachFeedback ? UI.textSub : r.isRead ? UI.successInk : UI.warningInk}>
+                            {t(`weeklyReport.history.${!r.coachFeedback ? 'noNote' : r.isRead ? 'noteRead' : 'noteUnread'}`)}
+                          </Txt>
+                        </Soft>
+                      </Row>
+                      {r.coachFeedback ? <SoftAction icon={Eye} quiet={r.isRead} label={t('weeklyReport.history.viewNote')} onPress={() => openFeedback(r)} style={{ minHeight: 46 }} /> : null}
+                    </Card>
                   ))
                 )}
 
-                {reports.length > 0 ? (
-                  <View style={[styles.pager, { flexDirection: rowDir }]}>
-                    <TouchableOpacity
-                      disabled={reportsPage <= 1 || reportsLoading}
-                      onPress={() => loadHistory(Math.max(1, reportsPage - 1))}
-                      style={[styles.pagerBtn, neuRaisedStyle(NEU_BG, 0.7, RADIUS.lg), (reportsPage <= 1 || reportsLoading) && { opacity: 0.4 }]}>
-                      <Text style={{ fontFamily: fontMedium, color: COLORS.primary[700], fontSize: 13 }}>
-                        {t('weeklyReport.history.prev')}
-                      </Text>
-                    </TouchableOpacity>
-                    <Text style={{ fontFamily: fontRegular, color: L.textMuted, fontSize: 12 }}>
-                      {t('weeklyReport.history.page', { page: reportsPage })}
-                    </Text>
-                    <TouchableOpacity
-                      disabled={!reportsHasMore || reportsLoading}
-                      onPress={() => loadHistory(reportsPage + 1)}
-                      style={[styles.pagerBtn, neuRaisedStyle(NEU_BG, 0.7, RADIUS.lg), (!reportsHasMore || reportsLoading) && { opacity: 0.4 }]}>
-                      <Text style={{ fontFamily: fontMedium, color: COLORS.primary[700], fontSize: 13 }}>
-                        {t('weeklyReport.history.next')}
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
+                {reports.length > 0 && (reportsPage > 1 || reportsHasMore) ? (
+                  <Row style={{ justifyContent: 'space-between' }}>
+                    <SoftAction quiet label={t('weeklyReport.history.prev')} disabled={reportsPage <= 1 || reportsLoading} onPress={() => loadHistory(Math.max(1, reportsPage - 1))} style={{ opacity: reportsPage <= 1 ? 0.45 : 1 }} />
+                    <Txt size={12.5} color={UI.textSub}>{t('weeklyReport.history.page', { page: reportsPage })}</Txt>
+                    <SoftAction quiet label={t('weeklyReport.history.next')} disabled={!reportsHasMore || reportsLoading} onPress={() => loadHistory(reportsPage + 1)} style={{ opacity: reportsHasMore ? 1 : 0.45 }} />
+                  </Row>
                 ) : null}
               </View>
             )}
-            <View style={{ height: 40 }} />
           </ScrollView>
         )}
       </KeyboardAvoidingView>
 
-      <Modal visible={feedbackOpen} transparent animationType="fade" onRequestClose={() => setFeedbackOpen(false)}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, neuRaisedStyle(NEU_BG, 1.1, RADIUS['2xl'])]}>
-            <LinearGradient
-              colors={[COLORS.gradient.from, COLORS.gradient.to]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={{ height: 4 }}
-            />
-            <View style={[styles.modalHeader, { flexDirection: rowDir }]}>
-              <Text style={{ flex: 1, fontSize: 15, fontFamily: fontBold, color: L.text, textAlign }}>
-                {t('weeklyReport.history.noteTitle', { week: activeReport?.weekOf || '' })}
-              </Text>
-              <TouchableOpacity
-                onPress={() => setFeedbackOpen(false)}
-                hitSlop={10}
-                style={{ width: 32, height: 32, borderRadius: RADIUS.md, alignItems: 'center', justifyContent: 'center', ...neuRaisedStyle(NEU_BG, 0.6, RADIUS.md) }}>
-                <X size={18} color={L.textSub} />
-              </TouchableOpacity>
-            </View>
-            <ScrollView style={{ maxHeight: 320, paddingHorizontal: SPACING[4], paddingBottom: SPACING[4] }}>
-              {markingRead ? (
-                <Text style={{ fontFamily: fontRegular, color: L.textMuted, textAlign, marginBottom: 8 }}>
-                  {t('weeklyReport.history.markingRead')}
-                </Text>
-              ) : null}
-              <Text style={{ fontSize: 14, fontFamily: fontRegular, color: L.textSub, lineHeight: 22, textAlign }}>
-                {activeReport?.coachFeedback || ''}
-              </Text>
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+      <SoftSheet
+        visible={feedbackOpen}
+        onClose={() => setFeedbackOpen(false)}
+        icon={MessageSquareText}
+        title={t('weeklyReport.history.coachNote')}
+        subtitle={`${t('weeklyReport.history.weekOf')}: ${formatDate(activeReport?.weekOf, isRTL) || activeReport?.weekOf || ''}`}
+        height={0.6}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: SPACING[4], paddingBottom: SPACING[6] }}>
+          <Txt selectable size={15} style={{ lineHeight: 26 }}>{activeReport?.coachFeedback || ''}</Txt>
+        </ScrollView>
+      </SoftSheet>
+      {picking ? (
+        <SavedPicker
+          kind={picking}
+          userId={userId}
+          t={t}
+          fields={picking === 'rows' ? MEASURE_FIELDS.filter(k => isFieldEnabled('measurements', k)) : PHOTO_FIELDS.filter(side => isFieldEnabled('photos', side))}
+          onClose={() => setPicking(null)}
+          onPick={x =>
+            picking === 'rows'
+              ? setMeasurements({ date: x.date, ...Object.fromEntries(MEASURE_FIELDS.map(k => [k, x[k] == null ? '' : String(x[k])])) })
+              : setPhotoUris(Object.fromEntries(PHOTO_FIELDS.map(side => [side, x.sides?.[side] && isFieldEnabled('photos', side) ? { url: x.sides[side] } : null])))
+          }
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
 
+const PickSaved = ({ label, spoken, onPress }) => (
+  <SoftButton size='sm' radius={RADIUS.full} accessibilityLabel={spoken} onPress={onPress} style={{ minHeight: 44, paddingHorizontal: 14 }}>
+    <Txt size={12.5} weight='bold' color={UI.primaryInk}>{label}</Txt>
+  </SoftButton>
+);
+
 const QUESTION_PARTS = { SwitchRow, FieldLabel, NiceInput, RatingStars };
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   safe: { flex: 1, backgroundColor: NEU_PAGE },
-  headerTitle: { fontSize: 20, color: '#fff', lineHeight: 24, letterSpacing: -0.3 },
-  headerSub: { fontSize: 10, color: 'rgba(255,255,255,0.55)', marginTop: 2 },
-  headerIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.lg,
-    backgroundColor: 'rgba(255,255,255,0.18)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.3,
-    borderColor: 'rgba(255,255,255,0.4)',
-    shadowColor: COLORS.primary[900],
-    shadowOpacity: 0.35,
-    shadowRadius: 6,
-    shadowOffset: { width: 2, height: 3 },
-    elevation: 5,
-    flexShrink: 0,
-  },
-  refreshBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: RADIUS.lg,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1.3,
-    borderTopColor: 'rgba(255,255,255,0.45)',
-    borderStartColor: 'rgba(255,255,255,0.35)',
-    borderBottomColor: 'rgba(15,48,120,0.35)',
-    borderEndColor: 'rgba(15,48,120,0.25)',
-    flexShrink: 0,
-  },
-  badge: {
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: '#fef3c7',
-    borderColor: '#fde68a',
-    borderWidth: 1,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: RADIUS.full,
-  },
-  tabs: { gap: 8 },
-  tabBtn: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: RADIUS.lg,
-    backgroundColor: 'rgba(255,255,255,0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.18)',
-  },
-  tabBtnActive: {
-    backgroundColor: '#fff',
-    borderColor: '#fff',
-    shadowColor: COLORS.primary[900],
-    shadowOpacity: 0.25,
-    shadowRadius: 6,
-    shadowOffset: { width: 2, height: 3 },
-    elevation: 5,
-  },
-  scroll: { paddingHorizontal: SPACING[3], paddingTop: SPACING[3], paddingBottom: SPACING[10] },
-  section: { overflow: 'hidden' },
-  sectionHeader: {
-    alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: SPACING[4],
-    paddingVertical: SPACING[3],
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(100,116,139,0.12)',
-    backgroundColor: 'rgba(37,99,235,0.06)',
-  },
-  sectionIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  sectionTitle: { flex: 1, fontSize: 14, color: L.text },
-  sectionBody: { padding: SPACING[4], gap: SPACING[2] },
-  switchRow: {
-    alignItems: 'center',
-    gap: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 6,
-  },
-  switchLabel: { fontSize: 13, color: L.text },
-  switchDesc: { fontSize: 11, color: L.textMuted, marginTop: 2 },
-  fieldLabel: { fontSize: 13, color: L.textSub, marginBottom: 6 },
-  input: {
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    fontSize: 14,
-    color: L.text,
-  },
-  starsWrap: { padding: 12 },
-  hint: { fontSize: 12, color: L.textMuted, marginBottom: SPACING[2], marginTop: 2 },
-  alert: {
-    alignItems: 'center',
-    gap: 8,
-    padding: SPACING[3],
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
-  },
-  alertError: { backgroundColor: COLORS.lightDangerBg, borderColor: COLORS.lightDangerBrd },
-  alertOk: { backgroundColor: COLORS.lightSuccessBg, borderColor: COLORS.lightSuccessBrd },
-  submitBtn: {
-    borderRadius: RADIUS.xl,
-    overflow: 'hidden',
-    shadowColor: COLORS.primary[900],
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    shadowOffset: { width: 3, height: 5 },
-    elevation: 8,
-  },
-  submitGrad: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 14,
-  },
-  centerState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 48,
-    paddingHorizontal: 24,
-  },
-  retryBtn: {
-    marginTop: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  historyCard: { padding: SPACING[4] },
-  notePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.full,
-    borderWidth: 1,
-  },
-  noteRead: { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' },
-  noteUnread: { backgroundColor: '#fffbeb', borderColor: '#fde68a' },
-  noteNone: { backgroundColor: 'rgba(148,163,184,0.15)', borderColor: 'rgba(148,163,184,0.25)' },
-  viewNoteBtn: {
-    alignItems: 'center',
-    gap: 6,
-    alignSelf: 'flex-start',
-    backgroundColor: COLORS.primary[600],
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: RADIUS.lg,
-    shadowColor: COLORS.primary[900],
-    shadowOpacity: 0.35,
-    shadowRadius: 5,
-    shadowOffset: { width: 2, height: 3 },
-    elevation: 5,
-    borderWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.35)',
-    borderBottomColor: 'rgba(15,48,120,0.3)',
-  },
-  pager: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: SPACING[2],
-  },
-  pagerBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(15,23,42,0.45)',
-    justifyContent: 'center',
-    padding: SPACING[4],
-  },
-  modalCard: { overflow: 'hidden' },
-  modalHeader: {
-    alignItems: 'center',
-    gap: 10,
-    padding: SPACING[4],
-  },
-});
+  scroll: { paddingHorizontal: SPACING[3], paddingTop: SPACING[4] },
+}));

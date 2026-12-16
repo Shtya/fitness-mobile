@@ -1,15 +1,16 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Animated, PanResponder, Easing, AppState } from 'react-native';
+import { View, Text, StyleSheet, Animated, PanResponder, Easing, AppState } from 'react-native';
 import Reanimated, { FadeInDown } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
 import { Minus, Plus, Play, Pause, X, Zap } from 'lucide-react-native';
-import { COLORS, RADIUS, getFont } from '../../helpers/theme';
-import { NEU_BG, neuRaisedStyle, neuInsetStyle } from '../../helpers/NeuRaised';
+import { COLORS, RADIUS, getFont, UI, withAlpha, themed } from '../../helpers/theme';
+import { neuRaisedStyle, SoftButton, softStyle, WellShade } from '../../helpers/NeuRaised';
+import { spoken } from '../../helpers/i18n';
 import NotificationService from '../../helpers/NotificationService';
 
-const P = COLORS.primary;
+const P = themed(() => ({ ...COLORS.primary }));
 const ALARM_URL = 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg';
 const MIN_SEC = 5;
 const REST_NOTIF_ID = 'rest-timer-done';
@@ -18,13 +19,6 @@ const BAR_H = 64;
 const CTRL_H = 48;
 const SCALE_MAX = 300; // upper bound of the track scale (5 min)
 const SCRUB_PER_SEC = 3.2; // px of horizontal drag per second of change
-
-const withAlpha = (hex, a) => {
-  if (typeof hex !== 'string' || hex[0] !== '#') return hex;
-  const h = hex.length === 4 ? hex.replace(/#(.)(.)(.)/, '#$1$1$2$2$3$3') : hex;
-  const n = parseInt(h.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
-};
 
 /**
  * Wall-clock countdown. setInterval freezes in background / other apps;
@@ -134,7 +128,7 @@ function useCountdown() {
   };
 }
 
-function Tap({ onPress, style, children, disabled }) {
+function Tap({ onPress, style, children, disabled, ...soft }) {
   const sc = useRef(new Animated.Value(1)).current;
   const press = () => {
     if (disabled) return;
@@ -146,10 +140,10 @@ function Tap({ onPress, style, children, disabled }) {
     onPress?.();
   };
   return (
-    <Animated.View style={[{ transform: [{ scale: sc }], flexShrink: 0 }, disabled && { opacity: 0.4 }]}>
-      <TouchableOpacity onPress={press} activeOpacity={1} disabled={disabled} style={style}>
+    <Animated.View style={[{ transform: [{ scale: sc }], flexShrink: 0 }]}>
+      <SoftButton {...soft} radius={RADIUS.full} onPress={press} disabled={disabled} style={style}>
         {children}
-      </TouchableOpacity>
+      </SoftButton>
     </Animated.View>
   );
 }
@@ -166,42 +160,7 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
   const fillPct = useRef(new Animated.Value(0)).current;
   const scrubBase = useRef(seconds);
 
-  const DEFAULTS = isRTL
-    ? {
-        'actions.start': 'ابدأ',
-        'actions.pause': 'إيقاف',
-        'actions.resume': 'استمرار',
-        seconds: 'ثانية',
-        sec: 'ث',
-        doneTitle: '💪 انتهى وقت الراحة!',
-        doneBody: 'حان وقت التمرين مجدداً.',
-      }
-    : {
-        'actions.start': 'Start',
-        'actions.pause': 'Pause',
-        'actions.resume': 'Resume',
-        seconds: 'Seconds',
-        sec: 'SEC',
-        doneTitle: '💪 Rest time is over!',
-        doneBody: 'Time to train again.',
-      };
-  const L = key => {
-    if (typeof t !== 'function') return DEFAULTS[key] || key;
-    const tries = [
-      `restTimer.${key}`,
-      key.startsWith('actions.') ? key.replace('actions.', 'actions.') : null,
-      key === 'sec' ? 'timer.seconds' : null,
-      key === 'seconds' ? 'timer.seconds' : null,
-      key === 'doneTitle' ? 'timer.doneTitle' : null,
-      key === 'doneBody' ? 'timer.doneBody' : null,
-      key.startsWith('actions.') ? key : null,
-    ].filter(Boolean);
-    for (const path of tries) {
-      const v = t(path);
-      if (v && v !== path && !String(v).startsWith('MyWorkouts.') && v !== `MyWorkouts.${path}`) return v;
-    }
-    return DEFAULTS[key] || key;
-  };
+  const L = key => t(key.startsWith('actions.') ? key : `timer.${key}`);
 
   const isRtlRef = useRef(!!isRTL);
   useEffect(() => {
@@ -287,7 +246,6 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
   const displaySecs = isActive ? remaining : seconds;
   const isWarn = running && remaining <= 10 && remaining > 0;
   const accentCol = isWarn ? COLORS.lightWarn : P[500];
-  const trackCol = NEU_BG;
 
   useEffect(() => {
     const progress = isActive
@@ -372,11 +330,11 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
       {alerting && (
         <Reanimated.View entering={FadeInDown.duration(200)} style={[RT.alertBanner, { flexDirection: rowDir }]}>
           <View style={RT.alertIconWrap}>
-            <Zap size={12} color='#f43f5e' fill='#f43f5e' />
+            <Zap size={12} color={UI.danger} fill={UI.danger} />
           </View>
-          <Text style={{ flex: 1, fontSize: 11, fontFamily: getFont('semiBold', isRTL), color: '#9f1239', textAlign: isRTL ? 'right' : 'left' }}>{L('doneTitle')}</Text>
+          <Text style={{ flex: 1, fontSize: 11, fontFamily: getFont('semiBold', isRTL), color: UI.dangerInk, textAlign: isRTL ? 'right' : 'left' }}>{L('doneTitle')}</Text>
           <Tap onPress={stopAlert} style={RT.alertDismiss}>
-            <X size={11} color='#f43f5e' strokeWidth={2.5} />
+            <X size={11} color={UI.danger} strokeWidth={2.5} />
           </Tap>
         </Reanimated.View>
       )}
@@ -388,16 +346,18 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
               reset();
               await cancelNotif();
             }}
-            style={RT.stopBtn}>
-            <X size={16} color='#f43f5e' strokeWidth={2.5} />
+            accessibilityLabel={spoken('close', isRTL)}
+            bg={UI.dangerSoft}
+            style={RT.stepBtn}>
+            <X size={16} color={UI.danger} strokeWidth={2.5} />
           </Tap>
         ) : (
-          <Tap onPress={decr} disabled={seconds <= MIN_SEC} style={RT.stepBtn}>
-            <Minus size={18} color={P[700]} strokeWidth={2.6} />
+          <Tap accessibilityLabel={spoken('decrease', isRTL)} onPress={decr} disabled={seconds <= MIN_SEC} style={RT.stepBtn}>
+            <Minus size={18} color={P.ink} strokeWidth={2.6} />
           </Tap>
         )}
 
-        <View {...(!isActive ? panResponder.panHandlers : {})} style={[RT.track, { backgroundColor: trackCol }]}>
+        <View {...(!isActive ? panResponder.panHandlers : {})} style={RT.track}>
           <Animated.View style={[RT.trackFill, { width: fillWidth, [isRTL ? 'right' : 'left']: 0 }]}>
             <LinearGradient
               colors={isRTL ? [withAlpha(accentCol, 0.05), withAlpha(accentCol, 0.3)] : [withAlpha(accentCol, 0.3), withAlpha(accentCol, 0.05)]}
@@ -411,7 +371,7 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
               style={{
                 fontSize: 19,
                 fontFamily: getFont('black', isRTL),
-                color: isWarn ? COLORS.lightWarn : P[700],
+                color: isWarn ? COLORS.lightWarn : P.ink,
                 letterSpacing: -0.4,
                 fontVariant: ['tabular-nums'],
                 minWidth: 34,
@@ -421,41 +381,38 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
             </Text>
             <Text
               style={{
-                fontSize: 10,
+                fontSize: 11,
                 fontFamily: getFont('bold', isRTL),
-                color: '#94a3b8',
+                color: UI.textMuted,
                 letterSpacing: 0.8,
                 textTransform: 'uppercase',
               }}>
               {L('sec')}
             </Text>
           </View>
+          <WellShade size='md' radius={RADIUS.full} />
         </View>
 
         {!isActive && (
-          <Tap onPress={incr} disabled={seconds >= SCALE_MAX} style={RT.stepBtn}>
-            <Plus size={18} color={P[600]} strokeWidth={2.6} />
+          <Tap accessibilityLabel={spoken('increase', isRTL)} onPress={incr} disabled={seconds >= SCALE_MAX} style={RT.stepBtn}>
+            <Plus size={18} color={P.ink} strokeWidth={2.6} />
           </Tap>
         )}
 
         <Tap
           onPress={onToggle}
-          style={[
-            RT.actionBtn,
-            { flexDirection: rowDir },
-            running
-              ? { ...neuRaisedStyle(NEU_BG, 0.85, RADIUS.full), backgroundColor: NEU_BG }
-              : { backgroundColor: accentCol, borderWidth: 1.3, borderTopColor: 'rgba(255,255,255,0.4)', borderStartColor: 'rgba(255,255,255,0.3)', borderBottomColor: 'rgba(15,48,120,0.3)', borderEndColor: 'rgba(15,48,120,0.22)' },
-          ]}>
+          on={running ? 'surface' : 'brand'}
+          bg={running ? undefined : accentCol}
+          style={[RT.actionBtn, { flexDirection: rowDir }]}>
           {running ? (
             <>
-              <Pause size={12} color={P[700]} fill={P[700]} />
-              <Text style={{ fontSize: 13, fontFamily: getFont('bold', isRTL), color: P[700] }}>{L('actions.pause')}</Text>
+              <Pause size={12} color={P.ink} fill={P[700]} />
+              <Text style={{ fontSize: 13, fontFamily: getFont('bold', isRTL), color: P.ink }}>{L('actions.pause')}</Text>
             </>
           ) : (
             <>
-              <Play size={12} color='#fff' fill='#fff' />
-              <Text style={{ fontSize: 13, fontFamily: getFont('bold', isRTL), color: '#fff' }}>
+              <Play size={12} color={UI.onPrimary} fill={UI.onPrimary} />
+              <Text style={{ fontSize: 13, fontFamily: getFont('bold', isRTL), color: UI.onPrimary }}>
                 {paused ? L('actions.resume') : L('actions.start')}
               </Text>
             </>
@@ -466,7 +423,7 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
   );
 }
 
-const RT = StyleSheet.create({
+const RT = themed(() => StyleSheet.create({
   wrap: { gap: 6 },
   alertBanner: {
     alignItems: 'center',
@@ -474,15 +431,14 @@ const RT = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: RADIUS.lg,
-    ...neuRaisedStyle('#fff1f2', 0.7, RADIUS.lg),
-    borderBottomColor: '#fecdd3',
-    borderEndColor: '#fecdd3',
+    ...neuRaisedStyle(UI.dangerSoft, 0.7, RADIUS.lg),
+    borderColor: UI.dangerLine,
   },
   alertIconWrap: {
     width: 22,
     height: 22,
     borderRadius: RADIUS.lg,
-    backgroundColor: '#fecdd3',
+    backgroundColor: UI.dangerSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -492,34 +448,23 @@ const RT = StyleSheet.create({
     borderRadius: RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    ...neuRaisedStyle('#fff', 0.6, RADIUS.lg),
+    ...neuRaisedStyle(UI.card, 0.6, RADIUS.lg),
   },
   bar: {
     height: BAR_H,
     alignItems: 'center',
-    gap: 6,
-    padding: 6,
-    borderRadius: RADIUS.full,
-    ...neuRaisedStyle(NEU_BG, 1.1, RADIUS.full),
+    gap: 8,
+    padding: 8,
+    ...softStyle(true, { size: 'lg', radius: RADIUS.full }),
   },
-  stepBtn: {
-    width: CTRL_H,
-    height: CTRL_H,
-    aspectRatio: 1,
-    borderRadius: RADIUS.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    ...neuRaisedStyle(NEU_BG, 0.85, RADIUS.full),
-  },
+  stepBtn: { width: CTRL_H, height: CTRL_H, flexShrink: 0 },
   track: {
     flex: 1,
     height: CTRL_H,
-    borderRadius: RADIUS.full,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    ...neuInsetStyle(NEU_BG, RADIUS.full),
+    ...softStyle(false, { radius: RADIUS.full }),
   },
   trackFill: {
     position: 'absolute',
@@ -536,27 +481,7 @@ const RT = StyleSheet.create({
   actionBtn: {
     height: CTRL_H,
     paddingHorizontal: 18,
-    borderRadius: RADIUS.full,
-    alignItems: 'center',
-    justifyContent: 'center',
     gap: 7,
     flexShrink: 0,
-    shadowColor: COLORS.primary[700],
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
-    shadowOffset: { width: 3, height: 4 },
-    elevation: 7,
   },
-  stopBtn: {
-    width: CTRL_H,
-    height: CTRL_H,
-    aspectRatio: 1,
-    borderRadius: RADIUS.full,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-    ...neuRaisedStyle('#fff1f2', 0.8, RADIUS.full),
-    borderBottomColor: '#fecdd3',
-    borderEndColor: '#fecdd3',
-  },
-});
+}));

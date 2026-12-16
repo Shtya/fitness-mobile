@@ -7,6 +7,7 @@ import React, {
 	useRef,
 	useState,
 } from 'react';
+import { BackHandler } from 'react-native';
 
 const GlobalContext = createContext(null);
 
@@ -70,8 +71,23 @@ export function useGlobal() {
 /**
  * Hide the bottom floating navigator while `open` is true.
  * Restores it on close/unmount. Safe with multiple concurrent sheets.
+ * Pass `onClose` for a sheet that is not a <Modal>, so the Android back button closes it first.
  */
-export function useHideFloatingBar(open) {
+export function useHideFloatingBar(open, onClose) {
+	const closeRef = useRef(onClose);
+	useEffect(() => {
+		closeRef.current = onClose;
+	}, [onClose]);
+
+	useEffect(() => {
+		if (!open || !closeRef.current) return undefined;
+		const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+			closeRef.current?.();
+			return true;
+		});
+		return () => sub.remove();
+	}, [open]);
+
 	const { setFloatingBarVisible } = useGlobal();
 
 	useEffect(() => {

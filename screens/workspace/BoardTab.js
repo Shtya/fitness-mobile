@@ -2,19 +2,20 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView,
-  Pressable, KeyboardAvoidingView, Platform, Dimensions, Animated,
+  Pressable, KeyboardAvoidingView, Platform, Dimensions, Animated, Alert,
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import UserStorage from '../../helpers/userStorage';
 import * as Haptics from 'expo-haptics';
 import {
   Plus, X, Star, Trash2, ArrowRightLeft, Columns3,
+  LayoutGrid,
 } from 'lucide-react-native';
+import SoftSheet from '../../components/atoms/SoftSheet';
 
-import { useTranslation } from '../../helpers/i18n';
-import { COLORS, RADIUS, SPACING, getFont } from '../../helpers/theme';
-import { neuRaisedStyle, NEU_BG, NEU_PAGE } from '../../helpers/NeuRaised';
+import { useTranslation, spoken } from '../../helpers/i18n';
+import { COLORS, RADIUS, SPACING, getFont, UI, withAlpha, shadowOpacity, elevation, SHADOWS } from '../../helpers/theme';
+import { neuRaisedStyle, NEU_BG, NEU_PAGE, raisedShadow } from '../../helpers/NeuRaised';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useHideFloatingBar } from '../../components/atoms/GlobalProvider.jsx';
 
 const STORAGE_KEY = '@so7bafit_boards_v1';
 
@@ -113,7 +114,7 @@ function isDefaultList(id) {
 
 async function loadBoard(t) {
   try {
-    const raw = await AsyncStorage.getItem(STORAGE_KEY);
+    const raw = await UserStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed?.lists) && Array.isArray(parsed?.cards)) {
@@ -136,59 +137,20 @@ async function loadBoard(t) {
 
 async function saveBoard(data) {
   try {
-    await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    await UserStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   } catch {}
 }
 
 // ─── Overlay sheet ───────────────────────────────────────────────────────────
 
-function Sheet({ visible, title, onClose, isRTL, children, bottomInset = 24 }) {
-  useHideFloatingBar(visible);
-  if (!visible) return null;
-  const fontBold = getFont('bold', isRTL);
+/** The app's shared sheet (SoftSheet) for the board's small forms. */
+function Sheet({ visible, title, onClose, children, icon = LayoutGrid }) {
   return (
-    <View
-      style={{
-        position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, zIndex: 50,
-        backgroundColor: 'rgba(15,23,42,0.45)', justifyContent: 'flex-end',
-      }}
-    >
-      <Pressable style={{ flex: 1 }} onPress={onClose} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View
-          style={{
-            backgroundColor: NEU_BG,
-            borderTopLeftRadius: RADIUS['2xl'],
-            borderTopRightRadius: RADIUS['2xl'],
-            paddingHorizontal: SPACING[5],
-            paddingTop: SPACING[4],
-            paddingBottom: bottomInset + SPACING[6],
-            maxHeight: '85%',
-            borderWidth: 1.5,
-            borderTopColor: 'rgba(255,255,255,0.95)',
-            borderStartColor: 'rgba(255,255,255,0.88)',
-            borderBottomColor: 'rgba(100,116,139,0.22)',
-            borderEndColor: 'rgba(100,116,139,0.18)',
-            shadowColor: '#64748b',
-            shadowOpacity: 0.42,
-            shadowRadius: 16,
-            shadowOffset: { width: 0, height: -6 },
-            elevation: 20,
-          }}
-        >
-          <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: '#e2e8f0', alignSelf: 'center', marginBottom: SPACING[3] }} />
-          <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING[4] }}>
-            <Text style={{ fontSize: 17, fontFamily: fontBold, color: COLORS.lightText, writingDirection: isRTL ? 'rtl' : 'ltr' }}>
-              {title}
-            </Text>
-            <TouchableOpacity onPress={onClose} hitSlop={10} style={{ padding: 6, ...neuRaisedStyle(NEU_BG, 0.7, RADIUS.full) }}>
-              <X size={18} color="#64748b" />
-            </TouchableOpacity>
-          </View>
-          {children}
-        </View>
-      </KeyboardAvoidingView>
-    </View>
+    <SoftSheet visible={visible} onClose={onClose} icon={icon} title={title} height={0.6}>
+      <ScrollView contentContainerStyle={{ paddingHorizontal: SPACING[5], paddingBottom: SPACING[6] }} keyboardShouldPersistTaps="handled">
+        {children}
+      </ScrollView>
+    </SoftSheet>
   );
 }
 
@@ -227,7 +189,7 @@ function PrimaryBtn({ label, onPress, isRTL, danger }) {
         backgroundColor: danger ? COLORS.destructive : COLORS.primary[600], marginTop: SPACING[2],
       }}
     >
-      <Text style={{ fontSize: 14, fontFamily: getFont('bold', isRTL), color: '#fff' }}>{label}</Text>
+      <Text style={{ fontSize: 14, fontFamily: getFont('bold', isRTL), color: UI.onPrimary }}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -389,15 +351,15 @@ export default function BoardTab({ isRTL }) {
     <View style={{ flex: 1, backgroundColor: NEU_PAGE }}>
       <View style={{ margin: 5, paddingHorizontal: SPACING[4], paddingVertical: SPACING[3], flexDirection: row, alignItems: 'center', justifyContent: 'space-between', ...neuRaisedStyle(NEU_BG, 1, RADIUS['2xl']) }}>
         <View style={{ flexDirection: row, alignItems: 'center', gap: 8 }}>
-          <Columns3 size={18} color={COLORS.primary[600]} />
+          <Columns3 size={18} color={COLORS.primary.ink} />
           <Text style={{ fontSize: 18, fontFamily: fontBold, color: COLORS.lightText, writingDirection: isRTL ? 'rtl' : 'ltr' }}>{t('board.title')}</Text>
         </View>
         <TouchableOpacity
           onPress={openAddList}
-          style={{ flexDirection: row, alignItems: 'center', gap: 4, backgroundColor: COLORS.primary[600], paddingHorizontal: SPACING[3], height: 36, borderRadius: RADIUS.lg, shadowColor: COLORS.primary[800], shadowOpacity: 0.4, shadowRadius: 6, shadowOffset: { width: 3, height: 4 }, elevation: 7, borderWidth: 1.2, borderTopColor: 'rgba(255,255,255,0.4)', borderStartColor: 'rgba(255,255,255,0.3)', borderBottomColor: 'rgba(15,48,120,0.4)', borderEndColor: 'rgba(15,48,120,0.3)' }}
+          style={{ ...UI.buttonBorder, flexDirection: row, alignItems: 'center', gap: 4, backgroundColor: UI.buttonColors[0], paddingHorizontal: SPACING[3], height: 36, borderRadius: RADIUS.button, ...SHADOWS.tint(COLORS.primary[800]), borderWidth: 1.2, borderColor: withAlpha(UI.onPrimary, 0.4)}}
         >
-          <Plus size={16} color="#fff" />
-          <Text style={{ fontSize: 13, fontFamily: fontSemi, color: '#fff' }}>{t('board.addList')}</Text>
+          <Plus size={16} color={UI.onButton} />
+          <Text style={{ fontSize: 13, fontFamily: fontSemi, color: UI.onButton }}>{t('board.addList')}</Text>
         </TouchableOpacity>
       </View>
 
@@ -419,11 +381,11 @@ export default function BoardTab({ isRTL }) {
                     {listLabel(list, t)}
                   </Text>
                   <View style={{ backgroundColor: COLORS.primary[50], paddingHorizontal: 8, paddingVertical: 2, borderRadius: RADIUS.full }}>
-                    <Text style={{ fontSize: 11, fontFamily: fontMed, color: COLORS.primary[700] }}>{listCards.length}</Text>
+                    <Text style={{ fontSize: 11, fontFamily: fontMed, color: COLORS.primary.ink }}>{listCards.length}</Text>
                   </View>
                 </View>
                 {canDelete && (
-                  <TouchableOpacity onPress={() => handleDeleteList(list.id)} hitSlop={8}>
+                  <TouchableOpacity accessibilityRole='button' accessibilityLabel={spoken('delete', isRTL)} onPress={() => handleDeleteList(list.id)} hitSlop={8}>
                     <Trash2 size={15} color={COLORS.destructive} />
                   </TouchableOpacity>
                 )}
@@ -450,7 +412,7 @@ export default function BoardTab({ isRTL }) {
                             {card.title}
                           </Text>
                           <TouchableOpacity onPress={() => toggleStar(card.id)} hitSlop={8} accessibilityLabel={t('board.star')}>
-                            <Star size={16} color={card.isStarred ? '#eab308' : COLORS.lightMuted} fill={card.isStarred ? '#eab308' : 'transparent'} />
+                            <Star size={16} color={card.isStarred ? UI.warning : COLORS.lightMuted} fill={card.isStarred ? UI.warning : 'transparent'} />
                           </TouchableOpacity>
                         </View>
                         {!!card.description && (
@@ -462,8 +424,8 @@ export default function BoardTab({ isRTL }) {
                           onPress={() => openMoveCard(card)}
                           style={{ marginTop: SPACING[2], flexDirection: row, alignItems: 'center', gap: 4, alignSelf: isRTL ? 'flex-end' : 'flex-start' }}
                         >
-                          <ArrowRightLeft size={12} color={COLORS.primary[500]} />
-                          <Text style={{ fontSize: 11, fontFamily: fontMed, color: COLORS.primary[600] }}>{t('board.move')}</Text>
+                          <ArrowRightLeft size={12} color={UI.primaryFg} />
+                          <Text style={{ fontSize: 11, fontFamily: fontMed, color: COLORS.primary.ink }}>{t('board.move')}</Text>
                         </TouchableOpacity>
                       </TouchableOpacity>
                     </View>
@@ -476,21 +438,14 @@ export default function BoardTab({ isRTL }) {
                 style={{
                   margin: SPACING[3], marginTop: 0, height: 40, borderRadius: RADIUS.lg,
                   borderWidth: 1.5,
-                  borderTopColor: 'rgba(255,255,255,0.95)',
-                  borderStartColor: 'rgba(255,255,255,0.88)',
-                  borderBottomColor: 'rgba(100,116,139,0.28)',
-                  borderEndColor: 'rgba(100,116,139,0.22)',
+                  borderColor: UI.highlight,
                   backgroundColor: NEU_BG,
-                  shadowColor: '#64748b',
-                  shadowOpacity: 0.28,
-                  shadowRadius: 5,
-                  shadowOffset: { width: 3, height: 3 },
-                  elevation: 4,
-                  flexDirection: row, alignItems: 'center', justifyContent: 'center', gap: 6,
+                  ...raisedShadow(),
+                  flexDirection: row, alignItems: 'center', justifyContent: 'center', gap: 6, ...UI.cardEdge,
                 }}
               >
-                <Plus size={14} color={COLORS.primary[600]} />
-                <Text style={{ fontSize: 13, fontFamily: fontMed, color: COLORS.primary[600] }}>{t('board.addCard')}</Text>
+                <Plus size={14} color={COLORS.primary.ink} />
+                <Text style={{ fontSize: 13, fontFamily: fontMed, color: COLORS.primary.ink }}>{t('board.addCard')}</Text>
               </TouchableOpacity>
             </View>
           );
@@ -521,7 +476,17 @@ export default function BoardTab({ isRTL }) {
         <Field label={t('board.cardTitle')} value={title} onChange={setTitle} placeholder={t('board.cardTitle')} isRTL={isRTL} />
         <Field label={t('board.description')} value={description} onChange={setDescription} placeholder={t('board.description')} multiline isRTL={isRTL} />
         <PrimaryBtn label={t('board.save')} onPress={handleSaveEdit} isRTL={isRTL} />
-        <PrimaryBtn label={t('board.delete')} onPress={handleDeleteCard} isRTL={isRTL} danger />
+        <PrimaryBtn
+          label={t('board.delete')}
+          onPress={() =>
+            Alert.alert(t('common.deleteTitle', { name: activeCard?.title || '' }), t('common.cannotUndo'), [
+              { text: t('common.cancel'), style: 'cancel' },
+              { text: t('common.delete'), style: 'destructive', onPress: handleDeleteCard },
+            ])
+          }
+          isRTL={isRTL}
+          danger
+        />
         <TouchableOpacity onPress={closeSheet} style={{ alignItems: 'center', marginTop: SPACING[3] }}>
           <Text style={{ fontSize: 13, fontFamily: fontMed, color: COLORS.lightMuted }}>{t('board.cancel')}</Text>
         </TouchableOpacity>

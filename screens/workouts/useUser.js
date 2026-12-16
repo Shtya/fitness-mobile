@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import CacheManager from '../../helpers/cacheManager';
+import Logger from '../../helpers/logger';
 
 const USER_STORAGE_KEY = 'user';
 const USER_CACHE_KEY = 'current_user';
@@ -29,7 +30,7 @@ export async function saveUser(userData) {
     }
     notify(userData || null);
   } catch (e) {
-    console.error('[useUser] saveUser failed', e);
+    Logger.error('[useUser] saveUser failed', e);
   }
 }
 
@@ -38,7 +39,7 @@ export async function clearUser() {
     await AsyncStorage.removeItem(USER_STORAGE_KEY);
     notify(null);
   } catch (e) {
-    console.error('[useUser] clearUser failed', e);
+    Logger.error('[useUser] clearUser failed', e);
   }
 }
 

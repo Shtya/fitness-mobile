@@ -14,8 +14,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
-import { COLORS, RADIUS, SPACING, getFont } from '../../helpers/theme';
-import { NEU_BG, neuRaisedStyle } from '../../helpers/NeuRaised';
+import { COLORS, RADIUS, SPACING, getFont, UI, shadowOpacity, elevation, withAlpha, themed } from '../../helpers/theme';
+import { NEU_BG, SoftButton, neuRaisedStyle, softStyle } from '../../helpers/NeuRaised';
 import { useTenantTheme } from '../../context/TenantThemeContext';
 
 const { width: SW } = Dimensions.get('window');
@@ -27,13 +27,14 @@ const FONT_SZ = 11;
 
 const DAY_CARD_MIN_W = 56;
 const DAY_CARD_H = 58;
-const DAY_CARD_GAP = 8;
+const DAY_CARD_GAP = 10;
+const SHADOW_ROOM = 8;
 
-const CHIP = {
-  activeText: '#ffffff',
+const CHIP = themed(() => ({
+  activeText: UI.onPrimary,
   inactiveText: COLORS.lightMuted,
   glowRing: COLORS.primary[200],
-};
+}));
 
 function ShimmerStreak({ top, opacity }) {
   const tx = useSharedValue(-SW * 0.5);
@@ -179,7 +180,6 @@ export function DayTabsHeader({ children, tabs, active, isRTL, style }) {
 function DayCardChip({ label, date, isActive, isRTL, onPress, enterDelay, tone = 'default', onLayout }) {
   const entryScale = useSharedValue(0.85);
   const entryO = useSharedValue(0);
-  const press = useSharedValue(1);
   const onPrimary = tone === 'onPrimary';
 
   useEffect(() => {
@@ -187,75 +187,35 @@ function DayCardChip({ label, date, isActive, isRTL, onPress, enterDelay, tone =
     entryScale.value = withDelay(enterDelay, withSpring(1, { damping: 18, stiffness: 240 }));
   }, [enterDelay]);
 
-  useEffect(() => {
-    press.value = withSpring(isActive ? 1.02 : 1, { damping: 14, stiffness: 220 });
-  }, [isActive]);
-
   const wrapStyle = useAnimatedStyle(() => ({
     opacity: entryO.value,
-    transform: [{ scale: entryScale.value * press.value }],
+    transform: [{ scale: entryScale.value }],
   }));
 
-  const activeStyle = onPrimary
-    ? {
-        backgroundColor: '#fff',
-        shadowColor: COLORS.primary[900],
-        shadowOpacity: 0.4,
-        shadowRadius: 10,
-        shadowOffset: { width: 4, height: 5 },
-        elevation: 8,
-      }
-    : {
-        backgroundColor: COLORS.primary[500],
-        shadowColor: COLORS.primary[700],
-        shadowOpacity: 0.45,
-        shadowRadius: 10,
-        shadowOffset: { width: 4, height: 5 },
-        elevation: 8,
-      };
-
-  // headerBtn-like glass chrome, Android-safe: uniform border only
-  // (per-side border colors / elevation on rgba draw an inner rectangle)
-  const inactiveStyle = onPrimary
-    ? {
-        backgroundColor: 'rgba(255,255,255,0.16)',
-        borderWidth: 1.3,
-        borderColor: 'rgba(255,255,255,0.30)',
-        overflow: 'hidden',
-      }
-    : neuRaisedStyle(NEU_BG, 0.85, RADIUS.lg);
-
-  const labelColor = isActive ? (onPrimary ? COLORS.primary[700] : '#fff') : onPrimary ? 'rgba(255,255,255,0.7)' : COLORS.lightMuted;
-  const dateColor = isActive ? (onPrimary ? COLORS.primary[800] : '#fff') : onPrimary ? '#fff' : COLORS.lightText;
+  const labelColor = isActive ? (onPrimary ? COLORS.primary.ink : UI.onPrimary) : onPrimary ? withAlpha(UI.onHeader, 0.85) : COLORS.lightMuted;
+  const dateColor = isActive ? (onPrimary ? COLORS.primary.ink : UI.onPrimary) : onPrimary ? UI.onHeader : COLORS.lightText;
 
   return (
     <Animated.View style={wrapStyle}>
-      <TouchableOpacity
-        onPressIn={() => {
-          press.value = withTiming(0.94, { duration: 55 });
-        }}
+      <SoftButton
+        accessibilityRole='tab'
+        accessibilityLabel={date ? `${label} ${date}` : label}
+        accessibilityState={{ selected: isActive }}
+        selected={isActive}
+        on={onPrimary ? 'header' : 'surface'}
+        selectedOn={onPrimary ? 'surface' : 'brand'}
+        selectedBg={onPrimary ? UI.card : COLORS.primary[500]}
+        radius={RADIUS.lg}
         onPress={onPress}
-        onPressOut={() => {
-          press.value = withSpring(isActive ? 1.02 : 1, { damping: 12, stiffness: 400 });
-        }}
         onLayout={event => {
           const { width, x } = event.nativeEvent.layout;
           if (onLayout) onLayout(width, x);
         }}
-        activeOpacity={1}
-        style={{
-          minWidth: DAY_CARD_MIN_W,
-          height: DAY_CARD_H,
-          paddingHorizontal: SPACING[2],
-          borderRadius: RADIUS.lg,
-          alignItems: 'center',
-          justifyContent: 'center',
-          ...(isActive ? activeStyle : inactiveStyle),
-        }}>
+        style={{ minWidth: DAY_CARD_MIN_W, height: DAY_CARD_H, paddingHorizontal: SPACING[2] }}>
         <Text
           numberOfLines={1}
           style={{
-            fontSize: 10,
+            fontSize: 11,
             fontFamily: getFont(isActive ? 'bold' : 'medium', isRTL),
             color: labelColor,
             letterSpacing: 0.2,
@@ -270,12 +230,12 @@ function DayCardChip({ label, date, isActive, isRTL, onPress, enterDelay, tone =
             fontFamily: getFont('black', isRTL),
             color: dateColor,
             letterSpacing: -0.5,
-            lineHeight: 22,
+            lineHeight: 28,
             fontVariant: ['tabular-nums'],
           }}>
           {date != null ? String(date) : '—'}
         </Text>
-      </TouchableOpacity>
+      </SoftButton>
     </Animated.View>
   );
 }
@@ -323,21 +283,21 @@ export function DayTabs({ tabs, active, onChange, isRTL, variant = 'pills', alig
     }, 50);
   }, [active, tabLayouts, isRTL, isDayCards]);
 
-  const pillStyle = useAnimatedStyle(() => ({
+  // Only the position is animated: theme values and helpers cannot be used on the UI thread.
+  const pillMotion = useAnimatedStyle(() => ({ left: pillX.value, width: pillW.value }));
+  const pillStyle = [{
     position: 'absolute',
-    left: pillX.value,
-    width: pillW.value,
     top: TRACK_PY - 3,
     bottom: TRACK_PY + 2,
     borderRadius: RADIUS.full,
     backgroundColor: onPrimary ? '#fff' : COLORS.primary[500],
     shadowColor: onPrimary ? COLORS.primary[900] : COLORS.primary[700],
-    shadowOpacity: 0.4,
+    shadowOpacity: shadowOpacity(0.4),
     shadowRadius: 8,
     shadowOffset: { width: 3, height: 4 },
-    elevation: 6,
+    elevation: elevation(6),
     zIndex: 5,
-  }));
+  }, pillMotion];
 
   const handlePress = key => {
     Haptics.selectionAsync();
@@ -355,10 +315,12 @@ export function DayTabs({ tabs, active, onChange, isRTL, variant = 'pills', alig
         horizontal
         showsHorizontalScrollIndicator={false}
         decelerationRate='fast'
+        style={{ marginTop: -SHADOW_ROOM }}
         contentContainerStyle={{
           paddingHorizontal: SPACING[4],
-          paddingVertical: 2,
-          paddingBottom: SPACING[3],
+          // Room for the shadows: a horizontal list clips what leaves its bounds.
+          paddingTop: SHADOW_ROOM,
+          paddingBottom: SPACING[4],
           gap: DAY_CARD_GAP,
           flexGrow: 1,
           flexDirection: rowDir,
@@ -464,38 +426,28 @@ const TabChip = memo(function TabChip({ tabKey, label, isActive, onPress, isRTL,
     if (onLayout) onLayout(width, x);
   };
 
-  const inactiveChip = onPrimary
-    ? {
-        backgroundColor: 'rgba(255,255,255,0.10)',
-        borderWidth: 1.2,
-        borderColor: 'rgba(255,255,255,0.28)',
-      }
-    : neuRaisedStyle(NEU_BG, 0.7, RADIUS.lg);
-
-  const activeChip = onPrimary
-    ? {
-        backgroundColor: '#fff',
-        borderWidth: 1.2,
-        borderColor: 'rgba(255,255,255,0.9)',
-        shadowColor: COLORS.primary[900],
-        shadowOpacity: 0.4,
-        shadowRadius: 7,
-        shadowOffset: { width: 2, height: 4 },
-        elevation: 7,
-      }
-    : { backgroundColor: 'transparent' };
+  const chip = onPrimary
+    ? isActive
+      ? softStyle(false, { bg: UI.card, size: 'sm' })
+      : softStyle(true, { on: 'header', size: 'sm' })
+    : isActive
+      ? { backgroundColor: 'transparent' }
+      : neuRaisedStyle(NEU_BG, 0.7, RADIUS.lg);
 
   const textColor = isActive
     ? onPrimary
-      ? COLORS.primary[700]
+      ? COLORS.primary.ink
       : CHIP.activeText
     : onPrimary
-      ? 'rgba(255,255,255,0.65)'
+      ? withAlpha(UI.onHeader, 0.85)
       : CHIP.inactiveText;
 
   return (
     <Animated.View style={wrapStyle}>
       <TouchableOpacity
+        accessibilityRole='tab'
+        accessibilityState={{ selected: isActive }}
+        hitSlop={6}
         onPressIn={() => {
           press.value = withTiming(0.91, { duration: 55 });
         }}
@@ -513,7 +465,7 @@ const TabChip = memo(function TabChip({ tabKey, label, isActive, onPress, isRTL,
           justifyContent: 'center',
           minWidth: 48,
           overflow: 'visible',
-          ...(isActive ? activeChip : inactiveChip),
+          ...chip,
         }}>
         <Text
           style={{

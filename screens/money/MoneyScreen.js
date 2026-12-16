@@ -26,7 +26,7 @@ import {
   ChevronDown, Percent, Calculator,
 } from 'lucide-react-native';
 import { useTranslation } from '../../helpers/i18n';
-import { COLORS, RADIUS, SPACING, SHADOWS, getFont } from '../../helpers/theme';
+import { COLORS, RADIUS, SPACING, getFont } from '../../helpers/theme';
 import { neuRaisedStyle, NEU_BG, NEU_PAGE } from '../../helpers/NeuRaised';
 import HeaderTabs from '../../components/atoms/HeaderTabs';
 import { useHideFloatingBar } from '../../components/atoms/GlobalProvider.jsx';
@@ -303,8 +303,8 @@ function PremiumCard({ balance, currentBalance, income, expenses, commitments, r
         style={{ padding: SPACING[5] }}
       >
         {/* Decorative orbs */}
-        <Animated.View pointerEvents="none" style={[orb1Style, { position: 'absolute', top: -40, end: -20, width: 160, height: 160, borderRadius: 80, backgroundColor: `${COLORS.primary[400]}22` }]} />
-        <Animated.View pointerEvents="none" style={[orb2Style, { position: 'absolute', bottom: -30, start: -30, width: 120, height: 120, borderRadius: 60, backgroundColor: `${COLORS.secondary[400]}18` }]} />
+        <Animated.View pointerEvents="none" style={[orb1Style, { position: 'absolute', top: -40, end: -20, width: 160, height: 160, borderRadius: RADIUS.full, backgroundColor: `${COLORS.primary[400]}22` }]} />
+        <Animated.View pointerEvents="none" style={[orb2Style, { position: 'absolute', bottom: -30, start: -30, width: 120, height: 120, borderRadius: RADIUS.full, backgroundColor: `${COLORS.secondary[400]}18` }]} />
         <Animated.View pointerEvents="none" style={[shimmerStyle, { position: 'absolute', top: 0, bottom: 0, width: SCREEN_W * 0.22 }]}>
           <LinearGradient colors={['transparent', 'rgba(255,255,255,0.055)', 'transparent']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ flex: 1 }} />
         </Animated.View>
@@ -699,7 +699,7 @@ function ZakatTab({ incTotal, expTotal, log, t, isRTL, onDelete, pendingIds }) {
         <View style={{ padding: SPACING[4], gap: SPACING[3] }}>
           {/* Progress ring row */}
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING[4] }}>
-            <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 5, borderColor: '#34d399', backgroundColor: NEU_BG, alignItems: 'center', justifyContent: 'center', flexShrink: 0, shadowColor: '#059669', shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 3, height: 4 }, elevation: 6 }}>
+            <View style={{ width: 72, height: 72, borderRadius: RADIUS.full, borderWidth: 5, borderColor: '#34d399', backgroundColor: NEU_BG, alignItems: 'center', justifyContent: 'center', flexShrink: 0, shadowColor: '#059669', shadowOpacity: 0.28, shadowRadius: 8, shadowOffset: { width: 3, height: 4 }, elevation: 6 }}>
               <Text style={{ fontSize: 16, fontFamily: getFont('black', isRTL), color: '#059669', lineHeight: 20 }}>{prog}%</Text>
               <Text style={{ fontSize: 7, fontFamily: getFont('bold', isRTL), color: '#6ee7b7', textTransform: 'uppercase', letterSpacing: 0.5 }}>
                 {t('money.zakat.paid')}
@@ -765,7 +765,7 @@ function ZakatTab({ incTotal, expTotal, log, t, isRTL, onDelete, pendingIds }) {
                       }}
                     >
                       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING[3] }}>
-                        <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: isActive ? COLORS.primary[500] : '#cbd5e1' }} />
+                        <View style={{ width: 8, height: 8, borderRadius: RADIUS.full, backgroundColor: isActive ? COLORS.primary[500] : '#cbd5e1' }} />
                         <View>
                           <Text style={{ fontSize: 13, fontFamily: getFont(isActive ? 'semiBold' : 'medium', isRTL), color: isActive ? COLORS.primary[700] : '#334155' }}>
                             {baseLabels[opt]}
@@ -1434,7 +1434,7 @@ export default function MoneyScreen() {
               >
                 <Bell size={15} color="#fff" />
                 {unread > 0 && (
-                  <View style={{ position: 'absolute', top: -4, end: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: COLORS.destructive, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: COLORS.primary[800] }}>
+                  <View style={{ position: 'absolute', top: -4, end: -4, width: 16, height: 16, borderRadius: RADIUS.full, backgroundColor: COLORS.destructive, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: COLORS.primary[800] }}>
                     <Text style={{ fontSize: 8, fontFamily: getFont('black', isRTL), color: '#fff' }}>{unread}</Text>
                   </View>
                 )}
@@ -1508,10 +1508,10 @@ export default function MoneyScreen() {
                   >
                     <View style={{ width: 36, height: 36, borderRadius: RADIUS.md, backgroundColor: '#dde4ee' }} />
                     <View style={{ flex: 1, gap: 7, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-                      <View style={{ height: 12, width: '55%', borderRadius: 6, backgroundColor: '#dde4ee' }} />
-                      <View style={{ height: 9, width: '35%', borderRadius: 5, backgroundColor: '#e6ebf3' }} />
+                      <View style={{ height: 12, width: '55%', borderRadius: RADIUS.full, backgroundColor: '#dde4ee' }} />
+                      <View style={{ height: 9, width: '35%', borderRadius: RADIUS.full, backgroundColor: '#e6ebf3' }} />
                     </View>
-                    <View style={{ width: 58, height: 16, borderRadius: 8, backgroundColor: '#dde4ee' }} />
+                    <View style={{ width: 58, height: 16, borderRadius: RADIUS.full, backgroundColor: '#dde4ee' }} />
                   </View>
                 ))}
               </View>

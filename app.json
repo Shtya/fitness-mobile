@@ -2,7 +2,7 @@
   "expo": {
     "name": "So7baFit",
     "slug": "app",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "so7bafit",
@@ -13,19 +13,43 @@
       "bundleIdentifier": "com.so7bafit.app",
       "buildNumber": "1",
       "infoPlist": {
-        "UIBackgroundModes": ["remote-notification"],
+        "UIBackgroundModes": [
+          "remote-notification"
+        ],
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "So7baFit needs camera access so you can take photos and videos to send in chat and upload progress photos.",
         "NSPhotoLibraryUsageDescription": "So7baFit needs photo library access so you can attach images and videos in chat and upload progress photos.",
         "NSMicrophoneUsageDescription": "So7baFit needs microphone access so you can record and send voice messages in chat.",
         "NSPhotoLibraryAddUsageDescription": "So7baFit may save media you capture to your library when sharing progress photos."
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "C617.1"
+            ]
+          },
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "35F9.1"
+            ]
+          }
+        ],
+        "NSPrivacyTracking": false
       }
     },
     "android": {
-      "usesCleartextTraffic": false,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#2563eb",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -57,11 +81,11 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 220,
+          "imageWidth": 200,
           "resizeMode": "contain",
-          "backgroundColor": "#000000",
+          "backgroundColor": "#2563eb",
           "dark": {
-            "backgroundColor": "#000000"
+            "backgroundColor": "#2563eb"
           }
         }
       ],
@@ -69,10 +93,12 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#A3E635",
-          "defaultChannel": "so7bafit_default"
+          "color": "#2563eb",
+          "defaultChannel": "so7bafit_default",
+          "sounds": ["./assets/sounds/reminder_soft.wav", "./assets/sounds/reminder_drop.wav"]
         }
       ],
+      "./plugins/withManualRtl",
       "expo-secure-store",
       "expo-video",
       "@react-native-community/datetimepicker"

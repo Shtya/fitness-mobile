@@ -2,18 +2,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import SecureStore from './secureStore';
 import CacheManager from './cacheManager';
 import NotificationService from './NotificationService';
-import { forceDisconnectChatSocket } from './chatSocket';
-import { forceDisconnectNotificationSocket } from './notificationSocket';
+import { stopLiveData } from './liveData';
 import { clearUser } from '../screens/workouts/useUser';
+import UserStorage from './userStorage';
 import Logger from './logger';
+import { forgetCurrentUser } from './currentUser';
+import { forgetNutrition } from '../screens/nutrition/nutritionStore';
 
 const TENANT_KEY = '@so7bafit_tenant_branding_v1';
 
 const SESSION_PREF_KEYS = [
   '@active_tab',
-  '@so7bafit_expo_push_token',
   '@so7bafit_notif_prefs',
-  '@so7bafit_notif_muted_convos',
   'user',
 ];
 
@@ -21,12 +21,12 @@ let _teardownInFlight = false;
 
 /**
  * Single session end path for logout, 401 force-logout, and tenant clear.
- * Order: server logout → unregister push (needs token) → sockets → tokens → caches.
+ * Order: server logout → live data → this phone's notifications → tokens → caches.
  */
 export async function sessionTeardown({
   clearTenant = false,
-  unregisterPush = true,
   serverLogout = true,
+  accountDeleted = false,
 } = {}) {
   if (_teardownInFlight) return;
   _teardownInFlight = true;
@@ -36,31 +36,20 @@ export async function sessionTeardown({
       try {
         // Lazy import avoids circular dependency with apiClient.
         const apiClient = (await import('./apiClient')).default;
-        await apiClient.post('/auth/logout', null, { silentErrors: true });
+        await apiClient.post('/auth/logout', {}, { silentErrors: true });
       } catch (e) {
         Logger.warn('Server logout skipped', e?.message || e);
       }
     }
 
-    if (unregisterPush) {
-      try {
-        await NotificationService.unregisterPushTokenWithBackend();
-      } catch {}
-    }
-
-    forceDisconnectChatSocket();
-    forceDisconnectNotificationSocket();
-    try {
-      await NotificationService.cancelRestTimerNotification();
-    } catch {}
-    NotificationService.destroyAll();
-
-    try {
-      await NotificationService.clearBadge();
-    } catch {}
+    stopLiveData();
+    await NotificationService.endSession().catch(e => Logger.warn('endSession', e?.message));
 
     await SecureStore.clearTokens();
+    forgetCurrentUser();
+    forgetNutrition();
     await CacheManager.invalidateAll();
+    await UserStorage.clearOnSignOut({ everything: accountDeleted }).catch(() => {});
     await clearUser();
 
     const keys = [...SESSION_PREF_KEYS];
@@ -68,7 +57,7 @@ export async function sessionTeardown({
 
     try {
       const allKeys = await AsyncStorage.getAllKeys();
-      const scopedTabs = allKeys.filter(k => k.startsWith('@active_tab'));
+      const scopedTabs = allKeys.filter(k => k.startsWith('@active_tab') || k.startsWith('mw.plan.cache') || k.startsWith('mw.selected.day'));
       await AsyncStorage.multiRemove([...new Set([...keys, ...scopedTabs])]);
     } catch {}
 

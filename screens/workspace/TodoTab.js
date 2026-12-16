@@ -8,7 +8,7 @@ import {
   Dimensions, Alert,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import UserStorage from '../../helpers/userStorage';
 import NetInfo from '@react-native-community/netinfo';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
@@ -22,14 +22,16 @@ import {
   Circle, CheckCircle2, Edit3, Trash2,
   ChevronDown, AlertCircle, ArrowUp, ArrowDown,
   Flame, CheckSquare, WifiOff,
+  ListTodo,
 } from 'lucide-react-native';
+import SoftSheet from '../../components/atoms/SoftSheet';
 
 import apiClient from '../../helpers/apiClient';
-import { useTranslation } from '../../helpers/i18n';
-import { COLORS, RADIUS, SPACING, SHADOWS, getFont } from '../../helpers/theme';
+import { useTranslation, spoken } from '../../helpers/i18n';
+import { COLORS, RADIUS, SPACING, SHADOWS, getFont, UI, withAlpha, shadowOpacity, themed } from '../../helpers/theme';
 import { neuRaisedStyle, NEU_BG, NEU_PAGE } from '../../helpers/NeuRaised';
-import { useHideFloatingBar } from '../../components/atoms/GlobalProvider.jsx';
 import HeaderTabs from '../../components/atoms/HeaderTabs';
+import BrandHeaderSurface from '../../components/atoms/BrandHeaderSurface';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -51,19 +53,19 @@ function nowTimeStr() {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const PRIORITY_CONFIG = {
+const PRIORITY_CONFIG = themed(() => ({
   none:   { hex: COLORS.primary[300], Icon: Circle      },
   low:    { hex: COLORS.primary[500], Icon: ArrowDown   },
-  medium: { hex: '#f59e0b',           Icon: ArrowUp     },
-  high:   { hex: '#ef4444',           Icon: AlertCircle },
-  urgent: { hex: '#dc2626',           Icon: Flame       },
-};
+  medium: { hex: UI.warning,           Icon: ArrowUp     },
+  high:   { hex: UI.danger,           Icon: AlertCircle },
+  urgent: { hex: UI.danger,           Icon: Flame       },
+}));
 
-const SYSTEM_FOLDERS = [
+const SYSTEM_FOLDERS = themed(() => [
   { id: 'inbox',   nameKey: 'todo.folders.inbox',   Icon: Inbox, hex: COLORS.primary[600] },
-  { id: 'today',   nameKey: 'todo.folders.today',   Icon: Sun,   hex: '#f59e0b'           },
-  { id: 'starred', nameKey: 'todo.folders.starred', Icon: Star,  hex: '#eab308'           },
-];
+  { id: 'today',   nameKey: 'todo.folders.today',   Icon: Sun,   hex: UI.warning           },
+  { id: 'starred', nameKey: 'todo.folders.starred', Icon: Star,  hex: UI.warning           },
+]);
 
 // ─── Storage helpers ──────────────────────────────────────────────────────────
 
@@ -85,12 +87,12 @@ function normalizeTask(t) {
   };
 }
 
-async function loadTodos()  { try { const raw = await AsyncStorage.getItem(TODO_STORAGE_KEY); return raw ? JSON.parse(raw).map(normalizeTask) : []; } catch { return []; } }
-async function saveTodos(tasks) { try { await AsyncStorage.setItem(TODO_STORAGE_KEY, JSON.stringify(tasks)); } catch {} }
-async function loadFolders() { try { const raw = await AsyncStorage.getItem(FOLDER_STORAGE_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; } }
-async function saveFolders(folders) { try { await AsyncStorage.setItem(FOLDER_STORAGE_KEY, JSON.stringify(folders)); } catch {} }
-async function loadPendingChanges() { try { const raw = await AsyncStorage.getItem(TODO_PENDING_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; } }
-async function savePendingChanges(changes) { try { await AsyncStorage.setItem(TODO_PENDING_KEY, JSON.stringify(changes)); } catch {} }
+async function loadTodos()  { try { const raw = await UserStorage.getItem(TODO_STORAGE_KEY); return raw ? JSON.parse(raw).map(normalizeTask) : []; } catch { return []; } }
+async function saveTodos(tasks) { try { await UserStorage.setItem(TODO_STORAGE_KEY, JSON.stringify(tasks)); } catch {} }
+async function loadFolders() { try { const raw = await UserStorage.getItem(FOLDER_STORAGE_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; } }
+async function saveFolders(folders) { try { await UserStorage.setItem(FOLDER_STORAGE_KEY, JSON.stringify(folders)); } catch {} }
+async function loadPendingChanges() { try { const raw = await UserStorage.getItem(TODO_PENDING_KEY); return raw ? JSON.parse(raw) : []; } catch { return []; } }
+async function savePendingChanges(changes) { try { await UserStorage.setItem(TODO_PENDING_KEY, JSON.stringify(changes)); } catch {} }
 
 // ─── Skeleton ─────────────────────────────────────────────────────────────────
 
@@ -175,11 +177,11 @@ function PendingBanner({ count, isRTL, t }) {
         flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING[2],
         marginHorizontal: SPACING[4], marginTop: SPACING[3],
         paddingHorizontal: SPACING[3], paddingVertical: SPACING[2],
-        backgroundColor: 'rgba(245,158,11,0.08)',
-        borderRadius: RADIUS.xl, borderWidth: 1, borderColor: 'rgba(245,158,11,0.2)',
+        backgroundColor: withAlpha(UI.warning, 0.08),
+        borderRadius: RADIUS.xl, borderWidth: 1, borderColor: withAlpha(UI.warning, 0.2),
       }}>
-        <WifiOff size={13} color="#f59e0b" strokeWidth={2.5} />
-        <Text style={{ fontSize: 11, fontFamily: getFont('medium', isRTL), color: '#b45309', flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
+        <WifiOff size={13} color={UI.warning} strokeWidth={2.5} />
+        <Text style={{ fontSize: 11, fontFamily: getFont('medium', isRTL), color: UI.warningInk, flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
           {t('todo.pendingChanges', { count })}
         </Text>
       </View>
@@ -189,69 +191,14 @@ function PendingBanner({ count, isRTL, t }) {
 
 // ─── Bottom Sheet ─────────────────────────────────────────────────────────────
 
-function BottomSheet({ visible, onClose, title, children, insets, isRTL }) {
-  const translateY = useRef(new Animated.Value(SCREEN_HEIGHT)).current;
-  const opacity    = useRef(new Animated.Value(0)).current;
-  const [mounted,  setMounted] = useState(false);
-
-  useHideFloatingBar(visible);
-
-  useEffect(() => {
-    if (visible) {
-      setMounted(true);
-      Animated.parallel([
-        Animated.spring(translateY, { toValue: 0, useNativeDriver: true, speed: 14, bounciness: 1 }),
-        Animated.timing(opacity,    { toValue: 1, duration: 200, useNativeDriver: true }),
-      ]).start();
-    } else {
-      Animated.parallel([
-        Animated.timing(translateY, { toValue: SCREEN_HEIGHT, duration: 260, useNativeDriver: true }),
-        Animated.timing(opacity,    { toValue: 0,              duration: 200, useNativeDriver: true }),
-      ]).start(() => setMounted(false));
-    }
-  }, [visible]);
-
-  if (!mounted) return null;
-  const fontBlack = getFont('black', isRTL);
-
+/** The app's shared sheet (SoftSheet), with this tab's scrolling form inside. */
+function BottomSheet({ visible, onClose, title, children, icon = ListTodo, height = 0.92 }) {
   return (
-    <View style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, zIndex: 999 }}>
-      <Animated.View style={{ position: 'absolute', top: 0, start: 0, end: 0, bottom: 0, backgroundColor: 'rgba(15,23,42,0.52)', opacity }}>
-        <Pressable style={{ flex: 1 }} onPress={onClose} />
-      </Animated.View>
-      <Animated.View style={{
-        position: 'absolute', bottom: 0, start: 0, end: 0,
-        backgroundColor: '#fff',
-        borderTopStartRadius: RADIUS['3xl'], borderTopEndRadius: RADIUS['3xl'],
-        height: SCREEN_HEIGHT * 0.92,
-        maxHeight: SCREEN_HEIGHT * 0.92,
-        transform: [{ translateY }],
-        paddingBottom: insets?.bottom || 0,
-        overflow: 'hidden',
-        ...SHADOWS.card, shadowOpacity: 0.18,
-      }}>
-        <View style={{ alignItems: 'center', paddingTop: 12, paddingBottom: 4 }}>
-          <View style={{ width: 40, height: 4, borderRadius: 2, backgroundColor: '#e2e8f0' }} />
-        </View>
-        {title && (
-          <View style={{
-            flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between',
-            paddingHorizontal: SPACING[5], paddingBottom: SPACING[4],
-            borderBottomWidth: 1, borderBottomColor: '#f1f5f9',
-          }}>
-            <Text style={{ fontSize: 16, fontFamily: fontBlack, color: '#0f172a' }}>{title}</Text>
-            <TouchableOpacity
-              onPress={onClose}
-              style={{ width: 32, height: 32, borderRadius: RADIUS.md, backgroundColor: '#f8fafc', borderWidth: 1, borderColor: '#e2e8f0', alignItems: 'center', justifyContent: 'center' }}>
-              <X size={14} color="#64748b" strokeWidth={2.5} />
-            </TouchableOpacity>
-          </View>
-        )}
-        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} decelerationRate={0.92} scrollEventThrottle={16} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
-          {children}
-        </ScrollView>
-      </Animated.View>
-    </View>
+    <SoftSheet visible={visible} onClose={onClose} icon={icon} title={title} height={height}>
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" nestedScrollEnabled>
+        {children}
+      </ScrollView>
+    </SoftSheet>
   );
 }
 
@@ -282,41 +229,36 @@ function TodoHeader({ folders, allTasks, selectedFolder, onSelectFolder, onAdd, 
   const pct   = total > 0 ? done / total : 0;
 
   return (
-    <View style={{ margin: 5, borderRadius: RADIUS['2xl'], shadowColor: COLORS.primary[900], shadowOpacity: 0.45, shadowRadius: 14, shadowOffset: { width: 5, height: 7 }, elevation: 12 }}>
-    <LinearGradient
-      colors={[COLORS.primary[900], COLORS.primary[800], COLORS.primary[700], COLORS.secondary[700]]}
-      start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}
+    <View style={{ margin: 5, borderRadius: RADIUS['2xl'], ...SHADOWS.tint(COLORS.primary[900]), }}>
+    <BrandHeaderSurface
       style={{
         overflow: 'hidden',
         borderRadius: RADIUS['2xl'],
         borderWidth: 1.5,
-        borderTopColor: 'rgba(255,255,255,0.38)',
-        borderStartColor: 'rgba(255,255,255,0.28)',
-        borderBottomColor: 'rgba(15,34,128,0.45)',
-        borderEndColor: 'rgba(15,34,128,0.35)',
+        borderColor: withAlpha(UI.onHeader, 0.38),
       }}>
-      <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: 100, top: -100, start: -50, backgroundColor: 'rgba(255,255,255,0.05)' }} />
-      <View style={{ position: 'absolute', width: 140, height: 140, borderRadius: 70, bottom: -50, end: -30, backgroundColor: 'rgba(255,255,255,0.04)' }} />
+      <View style={{ position: 'absolute', width: 200, height: 200, borderRadius: RADIUS.full, top: -100, start: -50, backgroundColor: withAlpha(UI.onHeader, 0.05) }} />
+      <View style={{ position: 'absolute', width: 140, height: 140, borderRadius: RADIUS.full, bottom: -50, end: -30, backgroundColor: withAlpha(UI.onHeader, 0.04) }} />
 
       <View style={{ paddingHorizontal: SPACING[5], paddingTop: SPACING[4] }}>
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: SPACING[3] }}>
           <View>
             {cfg && (
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                <cfg.Icon size={11} color="rgba(255,255,255,0.7)" strokeWidth={2} />
-                <Text style={{ fontSize: 10, fontFamily: fontMed, color: 'rgba(255,255,255,0.6)', letterSpacing: 1, textTransform: 'uppercase' }}>
+                <cfg.Icon size={11} color={withAlpha(UI.onHeader, 0.7)} strokeWidth={2} />
+                <Text style={{ fontSize: 11, fontFamily: fontMed, color: withAlpha(UI.onHeader, 0.8), letterSpacing: 1, textTransform: 'uppercase' }}>
                   {t(currentFolder?.nameKey || 'todo.todos')}
                 </Text>
               </View>
             )}
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ fontSize: 24, fontFamily: fontBlack, color: '#fff', letterSpacing: -0.5 }}>
+              <Text style={{ fontSize: 24, fontFamily: fontBlack, color: UI.onHeader, letterSpacing: -0.5 }}>
                 {total > 0 ? `${done}/${total}` : t('todo.todos')}
               </Text>
               {total > 0 && (
                 <Reanimated.View entering={ZoomIn.duration(400)}>
-                  <View style={{ backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 100, paddingHorizontal: 8, paddingVertical: 3 }}>
-                    <Text style={{ fontSize: 11, fontFamily: fontBold, color: '#fff' }}>{Math.round(pct * 100)}%</Text>
+                  <View style={{ backgroundColor: withAlpha(UI.onHeader, 0.16), borderRadius: RADIUS.full, paddingHorizontal: 8, paddingVertical: 3 }}>
+                    <Text style={{ fontSize: 11, fontFamily: fontBold, color: UI.onHeader }}>{Math.round(pct * 100)}%</Text>
                   </View>
                 </Reanimated.View>
               )}
@@ -325,15 +267,15 @@ function TodoHeader({ folders, allTasks, selectedFolder, onSelectFolder, onAdd, 
 
           <TouchableOpacity
             onPress={onAdd}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: SPACING[3], height: 36, borderRadius: RADIUS.lg, ...neuRaisedStyle(NEU_BG, 0.75, RADIUS.lg) }}>
-            <Plus size={14} color={COLORS.primary[600]} strokeWidth={2.5} />
-            <Text style={{ fontSize: 12, fontFamily: fontBold, color: COLORS.primary[700] }}>{t('todo.add')}</Text>
+            style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, paddingHorizontal: SPACING[3], height: 36, borderRadius: RADIUS.lg, ...neuRaisedStyle(NEU_BG, 0.75, RADIUS.lg) }}>
+            <Plus size={14} color={COLORS.primary.ink} strokeWidth={2.5} />
+            <Text style={{ fontSize: 12, fontFamily: fontBold, color: COLORS.primary.ink }}>{t('todo.add')}</Text>
           </TouchableOpacity>
         </View>
 
         {total > 0 && (
-          <View style={{ height: 4, borderRadius: RADIUS.full, backgroundColor: 'rgba(255,255,255,0.18)', marginBottom: SPACING[3], overflow: 'hidden' }}>
-            <View style={{ height: '100%', borderRadius: RADIUS.full, backgroundColor: '#fff', width: `${pct * 100}%` }} />
+          <View style={{ height: 4, borderRadius: RADIUS.full, backgroundColor: withAlpha(UI.onHeader, 0.18), marginBottom: SPACING[3], overflow: 'hidden' }}>
+            <View style={{ height: '100%', borderRadius: RADIUS.full, backgroundColor: UI.onHeader, width: `${pct * 100}%` }} />
           </View>
         )}
       </View>
@@ -375,17 +317,17 @@ function TodoHeader({ folders, allTasks, selectedFolder, onSelectFolder, onAdd, 
               paddingHorizontal: SPACING[3],
               paddingVertical: 8,
               borderRadius: RADIUS.lg,
-              backgroundColor: 'rgba(255,255,255,0.08)',
+              backgroundColor: withAlpha(UI.onHeader, 0.08),
               borderWidth: 1.2,
-              borderColor: 'rgba(255,255,255,0.28)',
+              borderColor: withAlpha(UI.onHeader, 0.28),
               borderStyle: 'dashed',
             }}>
-            <FolderPlus size={11} color='rgba(255,255,255,0.55)' strokeWidth={2} />
-            <Text style={{ fontSize: 11, fontFamily: fontBold, color: 'rgba(255,255,255,0.55)' }}>{t('todo.addFolder')}</Text>
+            <FolderPlus size={11} color={withAlpha(UI.onHeader, 0.55)} strokeWidth={2} />
+            <Text style={{ fontSize: 11, fontFamily: fontBold, color: withAlpha(UI.onHeader, 0.8) }}>{t('todo.addFolder')}</Text>
           </TouchableOpacity>
         }
       />
-    </LinearGradient>
+    </BrandHeaderSurface>
     </View>
   );
 }
@@ -415,24 +357,24 @@ function QuickAdd({ onAdd, t, isRTL }) {
         borderWidth: 1.5, borderColor: `${COLORS.primary[500]}18`,
         borderRadius: RADIUS['2xl'], borderStyle: 'dashed',
       }}>
-        <Plus size={16} color={COLORS.primary[400]} strokeWidth={2} />
+        <Plus size={16} color={UI.primaryFg} strokeWidth={2} />
         <TextInput
           ref={inputRef}
-          style={{ flex: 1, fontSize: 14, fontFamily: fontMed, color: '#1e293b', textAlign: isRTL ? 'right' : 'left' }}
+          style={{ flex: 1, fontSize: 14, fontFamily: fontMed, color: UI.text, textAlign: isRTL ? 'right' : 'left' }}
           value={value}
           onChangeText={setValue}
           placeholder={t('todo.addTaskPlaceholder')}
-          placeholderTextColor="#cbd5e1"
+          placeholderTextColor={UI.textFaint}
           onSubmitEditing={submit}
           returnKeyType="done"
         />
         {value.trim() ? (
-          <TouchableOpacity onPress={submit} style={{ borderRadius: RADIUS.md, overflow: 'hidden' }}>
+          <TouchableOpacity accessibilityRole='button' accessibilityLabel={spoken('confirm', isRTL)} hitSlop={8} onPress={submit} style={{ borderRadius: RADIUS.md, overflow: 'hidden' }}>
             <LinearGradient
               colors={[COLORS.primary[600], COLORS.secondary[500]]}
               start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
               style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: RADIUS.md }}>
-              <Check size={15} color="#fff" strokeWidth={3} />
+              <Check size={15} color={UI.onPrimary} strokeWidth={3} />
             </LinearGradient>
           </TouchableOpacity>
         ) : null}
@@ -460,31 +402,31 @@ function TaskCard({ task, onToggle, onToggleStar, onEdit, onDelete, onToggleSubt
         style={{
           flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: SPACING[3],
           paddingVertical: SPACING[3], paddingHorizontal: SPACING[4],
-          paddingStart: SPACING[5],
+          [isRTL ? 'paddingRight' : 'paddingLeft']: SPACING[5],
           marginHorizontal: SPACING[2],
           marginBottom: SPACING[2],
-          ...neuRaisedStyle(task.completed ? '#e9edf4' : NEU_BG, 0.8, RADIUS.lg),
+          ...neuRaisedStyle(task.completed ? UI.border : NEU_BG, 0.8, RADIUS.lg),
           opacity: task.completed ? 0.65 : 1,
           position: 'relative',
         }}>
         {/* Priority bar */}
-        <View style={{ position: 'absolute', top: 0, bottom: 0, start: 0, width: 3, borderRadius: 2, backgroundColor: priCfg.hex }} />
+        <View style={{ position: 'absolute', top: 0, bottom: 0, [isRTL ? 'right' : 'left']: 0, width: 3, borderRadius: 2, backgroundColor: priCfg.hex }} />
 
         {/* Pending indicator */}
         {isPending && (
-          <View style={{ position: 'absolute', top: 6, end: 6 }}>
-            <AlertCircle size={10} color="#f59e0b" strokeWidth={2.5} />
+          <View style={{ position: 'absolute', top: 6, [isRTL ? 'left' : 'right']: 6 }}>
+            <AlertCircle size={10} color={UI.warning} strokeWidth={2.5} />
           </View>
         )}
 
         {/* Checkbox */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole='checkbox' accessibilityState={{ checked: !!task.completed }} accessibilityLabel={spoken('markDone', isRTL)}
           onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); onToggle(task.id); }}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={{ paddingTop: 1 }}>
           {task.completed
-            ? <CheckCircle2 size={22} color="#22c55e" strokeWidth={2.5} />
-            : <Circle size={22} color="#cbd5e1" strokeWidth={1.8} />
+            ? <CheckCircle2 size={22} color={UI.successInk} strokeWidth={2.5} />
+            : <Circle size={22} color={UI.textFaint} strokeWidth={1.8} />
           }
         </TouchableOpacity>
 
@@ -492,9 +434,9 @@ function TaskCard({ task, onToggle, onToggleStar, onEdit, onDelete, onToggleSubt
         <TouchableOpacity style={{ flex: 1, minWidth: 0 }} onPress={() => onEdit(task)} activeOpacity={0.7}>
           <Text style={{
             fontSize: 14, fontFamily: fontBold,
-            color: task.completed ? '#94a3b8' : '#1e293b',
+            color: task.completed ? UI.textMuted : UI.text,
             textDecorationLine: task.completed ? 'line-through' : 'none',
-            lineHeight: 20, textAlign: isRTL ? 'right' : 'left',
+            lineHeight: 22, textAlign: isRTL ? 'right' : 'left',
           }} numberOfLines={2}>
             {task.title}
           </Text>
@@ -502,21 +444,21 @@ function TaskCard({ task, onToggle, onToggleStar, onEdit, onDelete, onToggleSubt
           {/* Badges */}
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 5, marginTop: 6 }}>
             {task.dueDate && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, ...neuRaisedStyle(NEU_BG, 0.45, RADIUS.full) }}>
-                <CalendarDays size={9} color="#64748b" strokeWidth={2} />
-                <Text style={{ fontSize: 10, fontFamily: fontBold, color: '#64748b' }}>{task.dueDate}</Text>
+              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, ...neuRaisedStyle(NEU_BG, 0.45, RADIUS.full) }}>
+                <CalendarDays size={9} color={UI.textSub} strokeWidth={2} />
+                <Text style={{ fontSize: 11, fontFamily: fontBold, color: UI.textSub }}>{task.dueDate}</Text>
               </View>
             )}
             {task.priority !== 'none' && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADIUS.full, backgroundColor: `${priCfg.hex}10`, borderWidth: 1, borderColor: `${priCfg.hex}22` }}>
+              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: RADIUS.full, backgroundColor: `${priCfg.hex}10`, borderWidth: 1, borderColor: `${priCfg.hex}22` }}>
                 <priCfg.Icon size={9} color={priCfg.hex} strokeWidth={2.5} />
-                <Text style={{ fontSize: 10, fontFamily: fontBold, color: priCfg.hex }}>{t(`todo.priority.${task.priority}`) || task.priority}</Text>
+                <Text style={{ fontSize: 11, fontFamily: fontBold, color: priCfg.hex }}>{t(`todo.priority.${task.priority}`) || task.priority}</Text>
               </View>
             )}
             {task.subtasks.length > 0 && (
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, ...neuRaisedStyle(NEU_BG, 0.45, RADIUS.full) }}>
-                <CheckSquare size={9} color="#64748b" strokeWidth={2} />
-                <Text style={{ fontSize: 10, fontFamily: fontBold, color: '#64748b' }}>{doneSubtasks}/{task.subtasks.length}</Text>
+              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, ...neuRaisedStyle(NEU_BG, 0.45, RADIUS.full) }}>
+                <CheckSquare size={9} color={UI.textSub} strokeWidth={2} />
+                <Text style={{ fontSize: 11, fontFamily: fontBold, color: UI.textSub }}>{doneSubtasks}/{task.subtasks.length}</Text>
               </View>
             )}
           </View>
@@ -530,11 +472,11 @@ function TaskCard({ task, onToggle, onToggleStar, onEdit, onDelete, onToggleSubt
                   style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 7 }}
                   onPress={() => onToggleSubtask(task.id, st.id)}>
                   {st.completed
-                    ? <CheckCircle2 size={13} color="#22c55e" strokeWidth={2.5} />
-                    : <Circle size={13} color="#cbd5e1" strokeWidth={1.8} />
+                    ? <CheckCircle2 size={13} color={UI.successInk} strokeWidth={2.5} />
+                    : <Circle size={13} color={UI.textFaint} strokeWidth={1.8} />
                   }
                   <Text style={{
-                    fontSize: 12, fontFamily: fontMed, color: '#94a3b8',
+                    fontSize: 12, fontFamily: fontMed, color: UI.textMuted,
                     textDecorationLine: st.completed ? 'line-through' : 'none', flex: 1,
                     textAlign: isRTL ? 'right' : 'left',
                   }} numberOfLines={1}>
@@ -548,15 +490,20 @@ function TaskCard({ task, onToggle, onToggleStar, onEdit, onDelete, onToggleSubt
 
         {/* Action buttons */}
         <View style={{ gap: 5 }}>
-          <TouchableOpacity
-            style={{ width: 30, height: 30, borderRadius: RADIUS.md, backgroundColor: task.isStarred ? 'rgba(234,179,8,0.1)' : '#f8fafc', borderWidth: 1, borderColor: task.isStarred ? 'rgba(234,179,8,0.3)' : '#e2e8f0', alignItems: 'center', justifyContent: 'center' }}
+          <TouchableOpacity accessibilityRole='checkbox' accessibilityState={{ checked: !!task.isStarred }} accessibilityLabel={spoken('star', isRTL)} hitSlop={9}
+            style={{ width: 30, height: 30, borderRadius: RADIUS.md, backgroundColor: task.isStarred ? withAlpha(UI.warning, 0.1) : UI.soft, borderWidth: 1, borderColor: task.isStarred ? withAlpha(UI.warning, 0.3) : UI.border, alignItems: 'center', justifyContent: 'center' }}
             onPress={() => onToggleStar(task.id)}>
-            <Star size={13} color={task.isStarred ? '#f59e0b' : '#94a3b8'} strokeWidth={2} fill={task.isStarred ? '#f59e0b' : 'none'} />
+            <Star size={13} color={task.isStarred ? UI.warning : UI.textMuted} strokeWidth={2} fill={task.isStarred ? UI.warning : 'none'} />
           </TouchableOpacity>
-          <TouchableOpacity
-            style={{ width: 30, height: 30, borderRadius: RADIUS.md, backgroundColor: 'rgba(239,68,68,0.06)', borderWidth: 1, borderColor: 'rgba(239,68,68,0.15)', alignItems: 'center', justifyContent: 'center' }}
-            onPress={() => onDelete(task.id)}>
-            <Trash2 size={13} color="#ef4444" strokeWidth={2} />
+          <TouchableOpacity accessibilityRole='button' accessibilityLabel={spoken('delete', isRTL)} hitSlop={9}
+            style={{ width: 30, height: 30, borderRadius: RADIUS.md, backgroundColor: withAlpha(UI.danger, 0.06), borderWidth: 1, borderColor: withAlpha(UI.danger, 0.15), alignItems: 'center', justifyContent: 'center' }}
+            onPress={() =>
+              Alert.alert(t('common.deleteTitle', { name: task.title }), t('common.cannotUndo'), [
+                { text: t('common.cancel'), style: 'cancel' },
+                { text: t('common.delete'), style: 'destructive', onPress: () => onDelete(task.id) },
+              ])
+            }>
+            <Trash2 size={13} color={UI.danger} strokeWidth={2} />
           </TouchableOpacity>
         </View>
       </Pressable>
@@ -570,8 +517,8 @@ function FormField({ label, icon: Icon, children, isRTL }) {
   return (
     <View style={{ marginBottom: SPACING[4] }}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-        {Icon && <Icon size={11} color={COLORS.primary[400]} strokeWidth={2.5} />}
-        <Text style={{ fontSize: 9, fontFamily: getFont('bold', isRTL), color: COLORS.primary[400], textTransform: 'uppercase', letterSpacing: 1.2 }}>
+        {Icon && <Icon size={11} color={UI.primaryFg} strokeWidth={2.5} />}
+        <Text style={{ fontSize: 10.5, fontFamily: getFont('bold', isRTL), color: UI.primaryFg, textTransform: 'uppercase', letterSpacing: 1.2 }}>
           {label}
         </Text>
       </View>
@@ -607,9 +554,9 @@ function TaskForm({ task, onSave, onClose, folders, onAddSubtask, onDeleteSubtas
   const canEditSubtasks = !!(task?.id && !String(task.id).startsWith('tmp_'));
 
   const inputStyle = {
-    backgroundColor: '#f8fafc', borderWidth: 1.5, borderColor: '#e2e8f0',
+    backgroundColor: UI.soft, borderWidth: 1.5, borderColor: UI.border,
     borderRadius: RADIUS.lg, paddingHorizontal: SPACING[3], paddingVertical: SPACING[3],
-    fontSize: 15, fontFamily: fontMed, color: '#1e293b', minHeight: 48,
+    fontSize: 15, fontFamily: fontMed, color: UI.text, minHeight: 48,
     textAlign: isRTL ? 'right' : 'left',
   };
 
@@ -624,12 +571,12 @@ function TaskForm({ task, onSave, onClose, folders, onAddSubtask, onDeleteSubtas
 
         {/* Title */}
         <FormField label={t('todo.title')} icon={Edit3} isRTL={isRTL}>
-          <TextInput style={inputStyle} value={form.title} onChangeText={v => field('title', v)} placeholder={t('todo.addTaskPlaceholder')} placeholderTextColor="#cbd5e1" autoFocus />
+          <TextInput style={inputStyle} value={form.title} onChangeText={v => field('title', v)} placeholder={t('todo.addTaskPlaceholder')} placeholderTextColor={UI.textFaint} autoFocus />
         </FormField>
 
         {/* Notes */}
         <FormField label={t('todo.notes')} icon={AlignLeft} isRTL={isRTL}>
-          <TextInput style={[inputStyle, { height: 80, textAlignVertical: 'top' }]} value={form.notes} onChangeText={v => field('notes', v)} placeholder={t('todo.notesPlaceholder')} placeholderTextColor="#cbd5e1" multiline />
+          <TextInput style={[inputStyle, { height: 80, textAlignVertical: 'top' }]} value={form.notes} onChangeText={v => field('notes', v)} placeholder={t('todo.notesPlaceholder')} placeholderTextColor={UI.textFaint} multiline />
         </FormField>
 
         {/* Priority */}
@@ -640,22 +587,22 @@ function TaskForm({ task, onSave, onClose, folders, onAddSubtask, onDeleteSubtas
               return (
                 <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
                   <cfg.Icon size={14} color={cfg.hex} strokeWidth={2} />
-                  <Text style={{ fontFamily: fontMed, color: '#1e293b', fontSize: 15 }}>{t(`todo.priority.${form.priority}`) || form.priority}</Text>
+                  <Text style={{ fontFamily: fontMed, color: UI.text, fontSize: 15 }}>{t(`todo.priority.${form.priority}`) || form.priority}</Text>
                 </View>
               );
             })()}
-            <ChevronDown size={14} color="#94a3b8" strokeWidth={2} style={{ transform: [{ rotate: priOpen ? '180deg' : '0deg' }] }} />
+            <ChevronDown size={14} color={UI.textMuted} strokeWidth={2} style={{ transform: [{ rotate: priOpen ? '180deg' : '0deg' }] }} />
           </TouchableOpacity>
           {priOpen && (
-            <View style={{ backgroundColor: '#fff', borderRadius: RADIUS.lg, borderWidth: 1.5, borderColor: '#e2e8f0', marginTop: 4, overflow: 'hidden', ...SHADOWS.card, shadowOpacity: 0.08 }}>
+            <View style={{ backgroundColor: UI.card, borderRadius: RADIUS.lg, borderWidth: 1.5, borderColor: UI.border, marginTop: 4, overflow: 'hidden', ...SHADOWS.card, shadowOpacity: shadowOpacity(0.08) }}>
               {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
                 <TouchableOpacity
                   key={key}
-                  style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING[4], paddingVertical: SPACING[3], backgroundColor: form.priority === key ? `${cfg.hex}08` : '#fff', borderBottomWidth: 1, borderBottomColor: '#f8fafc' }}
+                  style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING[4], paddingVertical: SPACING[3], backgroundColor: form.priority === key ? `${cfg.hex}08` : UI.card, borderBottomWidth: 1, borderBottomColor: UI.divider }}
                   onPress={() => { field('priority', key); setPriOpen(false); }}>
                   <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
                     <cfg.Icon size={14} color={cfg.hex} strokeWidth={2} />
-                    <Text style={{ fontFamily: fontBold, color: form.priority === key ? cfg.hex : '#475569', fontSize: 14 }}>{t(`todo.priority.${key}`) || key}</Text>
+                    <Text style={{ fontFamily: fontBold, color: form.priority === key ? cfg.hex : UI.textSub, fontSize: 14 }}>{t(`todo.priority.${key}`) || key}</Text>
                   </View>
                   {form.priority === key && <Check size={14} color={cfg.hex} strokeWidth={2.5} />}
                 </TouchableOpacity>
@@ -672,27 +619,27 @@ function TaskForm({ task, onSave, onClose, folders, onAddSubtask, onDeleteSubtas
               const sys = SYSTEM_FOLDERS.find(s => s.id === form.folderId);
               return (
                 <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
-                  {sys ? <sys.Icon size={14} color={sys.hex} strokeWidth={2} /> : <Folder size={14} color={COLORS.primary[400]} strokeWidth={2} />}
-                  <Text style={{ fontFamily: fontMed, color: '#1e293b', fontSize: 15 }}>{fol?.nameKey ? t(fol.nameKey) : fol?.name || form.folderId}</Text>
+                  {sys ? <sys.Icon size={14} color={sys.hex} strokeWidth={2} /> : <Folder size={14} color={UI.primaryFg} strokeWidth={2} />}
+                  <Text style={{ fontFamily: fontMed, color: UI.text, fontSize: 15 }}>{fol?.nameKey ? t(fol.nameKey) : fol?.name || form.folderId}</Text>
                 </View>
               );
             })()}
-            <ChevronDown size={14} color="#94a3b8" strokeWidth={2} style={{ transform: [{ rotate: folOpen ? '180deg' : '0deg' }] }} />
+            <ChevronDown size={14} color={UI.textMuted} strokeWidth={2} style={{ transform: [{ rotate: folOpen ? '180deg' : '0deg' }] }} />
           </TouchableOpacity>
           {folOpen && (
-            <View style={{ backgroundColor: '#fff', borderRadius: RADIUS.lg, borderWidth: 1.5, borderColor: '#e2e8f0', marginTop: 4, overflow: 'hidden', ...SHADOWS.card, shadowOpacity: 0.08 }}>
+            <View style={{ backgroundColor: UI.card, borderRadius: RADIUS.lg, borderWidth: 1.5, borderColor: UI.border, marginTop: 4, overflow: 'hidden', ...SHADOWS.card, shadowOpacity: shadowOpacity(0.08) }}>
               {folders.filter(f => f.id !== 'today' && f.id !== 'starred').map(f => {
                 const sys = SYSTEM_FOLDERS.find(s => s.id === f.id);
                 return (
                   <TouchableOpacity
                     key={f.id}
-                    style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING[4], paddingVertical: SPACING[3], backgroundColor: form.folderId === f.id ? `${COLORS.primary[500]}08` : '#fff', borderBottomWidth: 1, borderBottomColor: '#f8fafc' }}
+                    style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: SPACING[4], paddingVertical: SPACING[3], backgroundColor: form.folderId === f.id ? `${COLORS.primary[500]}08` : UI.card, borderBottomWidth: 1, borderBottomColor: UI.divider }}
                     onPress={() => { field('folderId', f.id); setFolOpen(false); }}>
                     <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
-                      {sys ? <sys.Icon size={14} color={sys.hex} strokeWidth={2} /> : <Folder size={14} color={COLORS.primary[400]} strokeWidth={2} />}
-                      <Text style={{ fontFamily: fontBold, color: form.folderId === f.id ? COLORS.primary[600] : '#475569', fontSize: 14 }}>{f.nameKey ? t(f.nameKey) : f.name || f.id}</Text>
+                      {sys ? <sys.Icon size={14} color={sys.hex} strokeWidth={2} /> : <Folder size={14} color={UI.primaryFg} strokeWidth={2} />}
+                      <Text style={{ fontFamily: fontBold, color: form.folderId === f.id ? COLORS.primary.ink : UI.textSub, fontSize: 14 }}>{f.nameKey ? t(f.nameKey) : f.name || f.id}</Text>
                     </View>
-                    {form.folderId === f.id && <Check size={14} color={COLORS.primary[500]} strokeWidth={2.5} />}
+                    {form.folderId === f.id && <Check size={14} color={UI.primaryFg} strokeWidth={2.5} />}
                   </TouchableOpacity>
                 );
               })}
@@ -702,17 +649,17 @@ function TaskForm({ task, onSave, onClose, folders, onAddSubtask, onDeleteSubtas
 
         {/* Due date */}
         <FormField label={t('todo.dueDate')} icon={CalendarDays} isRTL={isRTL}>
-          <TextInput style={inputStyle} value={form.dueDate} onChangeText={v => field('dueDate', v)} placeholder="YYYY-MM-DD" placeholderTextColor="#cbd5e1" keyboardType="numbers-and-punctuation" />
+          <TextInput style={inputStyle} value={form.dueDate} onChangeText={v => field('dueDate', v)} placeholder="YYYY-MM-DD" placeholderTextColor={UI.textFaint} keyboardType="numbers-and-punctuation" />
         </FormField>
 
         {canEditSubtasks && (
           <FormField label={t('todo.subtasks') || 'Subtasks'} icon={CheckSquare} isRTL={isRTL}>
             <View style={{ gap: 8 }}>
               {subtasks.map(st => (
-                <View key={st.id} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, backgroundColor: '#f8fafc', borderRadius: RADIUS.lg, borderWidth: 1, borderColor: '#e2e8f0', paddingHorizontal: 10, paddingVertical: 8 }}>
-                  <Text style={{ flex: 1, fontFamily: fontMed, fontSize: 13, color: st.completed ? '#94a3b8' : '#334155', textDecorationLine: st.completed ? 'line-through' : 'none', textAlign: isRTL ? 'right' : 'left' }}>{st.title}</Text>
-                  <TouchableOpacity onPress={() => onDeleteSubtask?.(task.id, st.id)} hitSlop={8}>
-                    <Trash2 size={14} color="#ef4444" strokeWidth={2} />
+                <View key={st.id} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, backgroundColor: UI.soft, borderRadius: RADIUS.lg, borderWidth: 1, borderColor: UI.border, paddingHorizontal: 10, paddingVertical: 8 }}>
+                  <Text style={{ flex: 1, fontFamily: fontMed, fontSize: 13, color: st.completed ? UI.textMuted : UI.text, textDecorationLine: st.completed ? 'line-through' : 'none', textAlign: isRTL ? 'right' : 'left' }}>{st.title}</Text>
+                  <TouchableOpacity accessibilityRole='button' accessibilityLabel={spoken('delete', isRTL)} onPress={() => onDeleteSubtask?.(task.id, st.id)} hitSlop={8}>
+                    <Trash2 size={14} color={UI.danger} strokeWidth={2} />
                   </TouchableOpacity>
                 </View>
               ))}
@@ -722,21 +669,21 @@ function TaskForm({ task, onSave, onClose, folders, onAddSubtask, onDeleteSubtas
                   value={newSubtask}
                   onChangeText={setNewSubtask}
                   placeholder={t('todo.addSubtask') || 'Add subtask...'}
-                  placeholderTextColor="#cbd5e1"
+                  placeholderTextColor={UI.textFaint}
                   onSubmitEditing={() => {
                     if (!newSubtask.trim()) return;
                     onAddSubtask?.(task.id, newSubtask.trim());
                     setNewSubtask('');
                   }}
                 />
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole='button' accessibilityLabel={spoken('add', isRTL)} hitSlop={3}
                   onPress={() => {
                     if (!newSubtask.trim()) return;
                     onAddSubtask?.(task.id, newSubtask.trim());
                     setNewSubtask('');
                   }}
                   style={{ width: 42, height: 42, borderRadius: RADIUS.lg, backgroundColor: COLORS.primary[600], alignItems: 'center', justifyContent: 'center' }}>
-                  <Plus size={18} color="#fff" strokeWidth={2.5} />
+                  <Plus size={18} color={UI.onPrimary} strokeWidth={2.5} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -746,20 +693,20 @@ function TaskForm({ task, onSave, onClose, folders, onAddSubtask, onDeleteSubtas
         {/* Action buttons */}
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[3], marginTop: SPACING[2], marginBottom: SPACING[10] }}>
           <TouchableOpacity
-            style={{ flex: 1, height: 50, borderRadius: RADIUS.lg, backgroundColor: '#f8fafc', borderWidth: 1.5, borderColor: '#e2e8f0', alignItems: 'center', justifyContent: 'center' }}
+            style={{ flex: 1, height: 50, borderRadius: RADIUS.lg, backgroundColor: UI.soft, borderWidth: 1.5, borderColor: UI.border, alignItems: 'center', justifyContent: 'center' }}
             onPress={onClose}>
-            <Text style={{ fontSize: 14, fontFamily: fontBold, color: '#64748b' }}>{t('todo.cancel')}</Text>
+            <Text style={{ fontSize: 14, fontFamily: fontBold, color: UI.textSub }}>{t('todo.cancel')}</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={{ flex: 2, borderRadius: RADIUS.lg, overflow: 'hidden' }}
+            style={{ flex: 2, borderRadius: RADIUS.button, overflow: 'hidden' }}
             onPress={() => onSave(form)}
             disabled={!form.title.trim()}>
             <LinearGradient
-              colors={[COLORS.primary[600], COLORS.secondary[500]]}
+              colors={UI.buttonColors}
               start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-              style={{ height: 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-              <Check size={14} color="#fff" strokeWidth={3} />
-              <Text style={{ fontSize: 14, fontFamily: fontBold, color: '#fff' }}>{task ? t('todo.save') : t('todo.add')}</Text>
+              style={{ borderRadius: RADIUS.button, ...UI.buttonBorder, height: 50, alignItems: 'center', justifyContent: 'center', flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
+              <Check size={14} color={UI.onButton} strokeWidth={3} />
+              <Text style={{ fontSize: 14, fontFamily: fontBold, color: UI.onButton }}>{task ? t('todo.save') : t('todo.add')}</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>
@@ -1013,7 +960,7 @@ export default function TodoTab() {
 
   const handleAddFolder = async () => {
     if (!newFolderName.trim()) return;
-    const newFolder = { id: `folder_${Date.now()}`, name: newFolderName.trim(), color: COLORS.primary[600] };
+    const newFolder = { id: `folder_${Date.now()}`, name: newFolderName.trim(), color: COLORS.primary.ink };
     const next      = [...customFolders, newFolder];
     setCustomFolders(next); saveFolders(next);
     setNewFolderName(''); setShowAddFolder(false);
@@ -1144,11 +1091,11 @@ export default function TodoTab() {
         <View style={{ marginHorizontal: SPACING[4], overflow: 'hidden', ...neuRaisedStyle(NEU_BG, 1.1, RADIUS['2xl']) }}>
           {filteredTasks.length === 0 ? (
             <Reanimated.View entering={FadeIn.duration(400)} style={{ alignItems: 'center', paddingVertical: SPACING[10] }}>
-              <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: `${COLORS.primary[500]}0A`, alignItems: 'center', justifyContent: 'center', marginBottom: 14, borderWidth: 1, borderColor: `${COLORS.primary[500]}14` }}>
+              <View style={{ width: 64, height: 64, borderRadius: RADIUS.full, backgroundColor: `${COLORS.primary[500]}0A`, alignItems: 'center', justifyContent: 'center', marginBottom: 14, borderWidth: 1, borderColor: `${COLORS.primary[500]}14` }}>
                 <CheckSquare size={28} color={COLORS.primary[300]} strokeWidth={1.5} />
               </View>
-              <Text style={{ fontSize: 15, fontFamily: fontBold, color: '#334155', marginBottom: 5 }}>{t('todo.noTasks')}</Text>
-              <Text style={{ fontSize: 12, fontFamily: fontMed, color: '#94a3b8' }}>{t('todo.addTaskPlaceholder')}</Text>
+              <Text style={{ fontSize: 15, fontFamily: fontBold, color: UI.text, marginBottom: 5 }}>{t('todo.noTasks')}</Text>
+              <Text style={{ fontSize: 12, fontFamily: fontMed, color: UI.textMuted }}>{t('todo.addTaskPlaceholder')}</Text>
             </Reanimated.View>
           ) : (
             filteredTasks.map((task, idx) => (
@@ -1193,40 +1140,42 @@ export default function TodoTab() {
         visible={showAddFolder}
         onClose={() => { setShowAddFolder(false); setNewFolderName(''); }}
         title={t('todo.addFolder')}
+        icon={FolderPlus}
+        height={0.55}
         insets={insets}
         isRTL={isRTL}>
         <View style={{ padding: SPACING[5], gap: SPACING[3] }}>
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-            <FolderPlus size={11} color={COLORS.primary[400]} strokeWidth={2.5} />
-            <Text style={{ fontSize: 9, fontFamily: fontBold, color: COLORS.primary[400], textTransform: 'uppercase', letterSpacing: 1.2 }}>
+            <FolderPlus size={11} color={UI.primaryFg} strokeWidth={2.5} />
+            <Text style={{ fontSize: 10.5, fontFamily: fontBold, color: UI.primaryFg, textTransform: 'uppercase', letterSpacing: 1.2 }}>
               {t('todo.folderName')}
             </Text>
           </View>
           <TextInput
-            style={{ backgroundColor: '#f8fafc', borderWidth: 1.5, borderColor: '#e2e8f0', borderRadius: RADIUS.lg, paddingHorizontal: SPACING[3], paddingVertical: SPACING[3], fontSize: 15, fontFamily: fontMed, color: '#1e293b', minHeight: 48, textAlign: isRTL ? 'right' : 'left' }}
+            style={{ backgroundColor: UI.soft, borderWidth: 1.5, borderColor: UI.border, borderRadius: RADIUS.lg, paddingHorizontal: SPACING[3], paddingVertical: SPACING[3], fontSize: 15, fontFamily: fontMed, color: UI.text, minHeight: 48, textAlign: isRTL ? 'right' : 'left' }}
             value={newFolderName}
             onChangeText={setNewFolderName}
             placeholder={t('todo.folderNamePlaceholder')}
-            placeholderTextColor="#cbd5e1"
+            placeholderTextColor={UI.textFaint}
             autoFocus
             onSubmitEditing={handleAddFolder}
           />
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING[3], marginTop: SPACING[3] }}>
             <TouchableOpacity
-              style={{ flex: 1, height: 50, borderRadius: RADIUS.lg, backgroundColor: '#f8fafc', borderWidth: 1.5, borderColor: '#e2e8f0', alignItems: 'center', justifyContent: 'center' }}
+              style={{ flex: 1, height: 50, borderRadius: RADIUS.lg, backgroundColor: UI.soft, borderWidth: 1.5, borderColor: UI.border, alignItems: 'center', justifyContent: 'center' }}
               onPress={() => { setShowAddFolder(false); setNewFolderName(''); }}>
-              <Text style={{ fontSize: 14, fontFamily: fontBold, color: '#64748b' }}>{t('todo.cancel')}</Text>
+              <Text style={{ fontSize: 14, fontFamily: fontBold, color: UI.textSub }}>{t('todo.cancel')}</Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={{ flex: 2, borderRadius: RADIUS.lg, overflow: 'hidden' }}
+              style={{ flex: 2, borderRadius: RADIUS.button, overflow: 'hidden' }}
               onPress={handleAddFolder}
               disabled={!newFolderName.trim()}>
               <LinearGradient
-                colors={[COLORS.primary[600], COLORS.secondary[500]]}
+                colors={UI.buttonColors}
                 start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
-                style={{ height: 50, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 }}>
-                <Check size={14} color="#fff" strokeWidth={3} />
-                <Text style={{ fontSize: 14, fontFamily: fontBold, color: '#fff' }}>{t('todo.add')}</Text>
+                style={{ borderRadius: RADIUS.button, ...UI.buttonBorder, height: 50, alignItems: 'center', justifyContent: 'center', flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
+                <Check size={14} color={UI.onButton} strokeWidth={3} />
+                <Text style={{ fontSize: 14, fontFamily: fontBold, color: UI.onButton }}>{t('todo.add')}</Text>
               </LinearGradient>
             </TouchableOpacity>
           </View>
