@@ -33,7 +33,7 @@ Chat
 Conversations with your coach, direct or group. Text, photos, camera, video, documents, and voice messages. Unread messages show a badge. In a direct chat, the header button opens Report and Block. Camera, photo library, and microphone are used only when you attach media or upload progress photos.
 
 Workspace
-A personal calendar. Pick a day and add an item with a title, note, time, and optional repeat.
+A personal calendar for habits, tasks, meetings, and reminders. Pick a day and add an item with a title, note, time, and optional repeat.
 
 Nutrition
 The meal plan for the selected day: calorie target, meals, and supplements. Mark a meal as taken. Coach notes and history are on the same page.
@@ -43,19 +43,31 @@ Center button
 - Inbox: message and reminder alerts.
 - Notification settings: sound, vibration, preview, badge, quiet hours.
 - Calorie calculator: body data in, estimated daily target and macros out. A second tab searches foods. It does not replace the coach’s meal plan.
-- Profile: name, contact details, coach, plans, nutrition targets, body measurements, and progress photos. Privacy Policy, Terms of Service, and Delete my account are on this screen. Sign out is on the menu.
+- Profile: name, contact details, coach, plans, nutrition targets, body measurements, and progress photos. You can also get estimated measurements from photos. Privacy Policy, Terms of Service, and Delete my account are on this screen. Sign out is on the menu.
 - My Stats: sessions, meals, personal records, volume, adherence, and weight.
 - Weekly report: short questions on diet, training, and sleep, sent to the coach. History shows the coach’s note.
 - Recipes: calories, macros, ingredients, steps, optional video, search, and favorites.
-- Reminders: reminders you create, with snooze and quiet hours.
+- Reminders: reminders you create, with snooze and quiet hours, and optional prayer times.
+- My Wallet: a private notebook for your income, spending, and money you lent. It has no payments and no transfers.
 
 This app is the member side. The coach writes plans and replies from separate coach tools.
 
-The app is a training log. It does not diagnose, treat, or give medical advice.
+The app is a training and nutrition log. Calories and measurements are estimates. So7baFit is not a medical device and does not diagnose, treat, cure, or prevent any condition. Ask your doctor before making decisions about your health.
 
 Privacy Policy: https://so7bafit.com/en/privacy
 Terms of Service: https://so7bafit.com/en/policy
 Support: info@so7bafit.com
+
+Arabic texts: `store/listing-ar.md`.
+
+### What's new in 1.1.0
+
+• A new design for every screen, in light and dark
+• Easier workout logging with a clearer rest timer
+• Logging and chat keep working offline, then sync by themselves
+• New calendar, recipes, calculator, stats, and weekly report
+• More control over reminders and notifications
+• Better Arabic and bug fixes
 
 ---
 
@@ -71,6 +83,8 @@ So7baFit is the member companion for an existing coach or gym. The coach creates
 
 This build has no store, no purchase button, and no link to an external checkout. Reviewers are not asked to buy anything. Sign-in is the only gate.
 
+Version 1.1.0 is a full redesign. All screenshots were replaced with new ones taken from the iOS app on iPhone and iPad (guideline 2.3.10).
+
 Demo member (active workout plan, meal plan, and a coach chat):
 Email: DEMO_EMAIL
 Password: DEMO_PASSWORD
@@ -83,12 +97,12 @@ Please sign in in this order. The first screen is not the password form.
 4. Chat on the bottom bar. Open the coach conversation and send a text. On a direct chat, the header button offers Report and Block.
 5. Workspace is a personal calendar. Add one item.
 6. Nutrition. Mark one meal as taken.
-7. Round center button: Inbox, calorie calculator (enter sample numbers and tap Calculate), Profile, My Stats, Weekly report, Recipes, Reminders.
+7. Round center button: Inbox, calorie calculator (enter sample numbers and tap Calculate), Profile, My Stats, Weekly report, Recipes, Reminders, My Wallet.
 8. Profile, any tab, scroll to Privacy & legal: Privacy Policy, Terms of Service, and Delete my account. Please do not confirm deletion on the demo account.
 9. Sign out from the menu, then sign in again with the same account.
 
 Permissions:
-- Camera and photo library: chat attachments and progress photos on Profile.
+- Camera and photo library: chat attachments, progress photos, and estimated measurements from photos on Profile.
 - Microphone: voice messages in chat only.
 - Notifications: chat messages and reminders the member created.
 
@@ -100,6 +114,10 @@ Terms URL: https://so7bafit.com/en/policy
 Export compliance: the app uses standard HTTPS only. ITSAppUsesNonExemptEncryption is false.
 
 Health data (weight, measurements, meals, workouts) is stored on the member account so the coach can adjust the plan. The app is not a medical device.
+
+Measurements from photos: the member may pick photos on Profile. They are sent to So7baFit's own server, which returns estimated body measurements and deletes the photos after the analysis. No face recognition and no third party.
+
+My Wallet is a private notebook of income, spending, and money lent. It does not connect to a bank, does not move money, and does not sell anything.
 
 ---
 
@@ -125,11 +143,11 @@ Answer these the same way in both consoles. A mismatch with the binary is a comm
 | Ads | No |
 | Account sign-in | Yes. Users cannot register themselves. The coach creates the account. |
 | Account deletion inside the app | Yes. Profile → Privacy & legal → Delete my account |
-| Financial features | No |
+| Financial features | Budgeting notebook only (My Wallet). No payments, loans, investments, or bank connection. |
 | Health | Fitness and nutrition data the member enters. Not a medical device. Not connected to HealthKit or Health Connect. |
 | User-generated content | Yes, coach chat. Report and Block are in the direct-chat header. |
 | Data encryption in transit | Yes, HTTPS |
 | Government encryption export | No non-exempt encryption |
 | Target age | 18+ is the safe rating because of user chat. Do not enroll in Designed for Families. |
 
-Apple Privacy Nutrition Labels and Google Data safety must list: email, name, messages, photos, voice, fitness/body measurements, and the push token. Do not declare financial info.
+Apple Privacy Nutrition Labels and Google Data safety must list: email, name, messages, photos, voice, fitness/body measurements, phone number, other financial info (My Wallet entries), and the push token. Nothing is used for tracking or ads, and nothing is shared with third parties.
