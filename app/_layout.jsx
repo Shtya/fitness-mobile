@@ -23,6 +23,7 @@ import {
 
 import LanguageLoader from '../components/ui/LanguageLoader';
 import SplashHold from '../components/startup/LogoMark';
+import UpdatePrompt from '../components/startup/UpdatePrompt';
 
 // The opening screen takes the native splash down itself, once it has drawn the same picture.
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -77,6 +78,7 @@ function RootLayoutContent() {
           <Stack.Screen name="AuthScreen" options={{ animation: 'fade', animationDuration: 220 }} />
         </Stack>
         <LanguageLoader visible={isChangingLanguage} />
+        <UpdatePrompt />
       </View>
     </ErrorBoundary>
   );

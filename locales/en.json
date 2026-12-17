@@ -2656,5 +2656,13 @@
       "plus": "Add",
       "minus": "Subtract"
     }
+  },
+  "update": {
+    "title": "Update available",
+    "message": "Version {{version}} of the app is available with new features and fixes. Update now to get the best experience.",
+    "requiredTitle": "Update required",
+    "requiredMessage": "This version is no longer supported. Please update to version {{version}} to keep using the app.",
+    "now": "Update now",
+    "later": "Later"
   }
 }

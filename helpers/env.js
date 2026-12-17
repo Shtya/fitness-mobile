@@ -43,7 +43,9 @@ const DEV_API_ROOT = `http://${DEV_HOST}:${DEV_API_PORT}`;
 
 /** Point a development build at another backend: EXPO_PUBLIC_API_ROOT=http://10.0.2.2:8083 npx expo start */
 // localApiRoot is only ever set for builds made on this machine, never on EAS (see app.config.js).
-const API_ROOT = (__DEV__ && process.env.EXPO_PUBLIC_API_ROOT) || Constants.expoConfig?.extra?.localApiRoot || PROD_API_ROOT;
+// Expo Go hands a null from app.config.js back as `{}`, which is truthy: accept only real http(s) URLs.
+const asUrl = value => (typeof value === 'string' && /^https?:\/\/[^/\s]+/i.test(value.trim()) ? value.trim().replace(/\/+$/, '') : null);
+const API_ROOT = (__DEV__ && asUrl(process.env.EXPO_PUBLIC_API_ROOT)) || asUrl(Constants.expoConfig?.extra?.localApiRoot) || PROD_API_ROOT;
 
 const ENV = {
   IS_DEV: __DEV__,

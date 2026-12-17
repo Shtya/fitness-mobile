@@ -133,7 +133,7 @@ export default function IndexPage() {
 			{mountApp ? (
 				<GlobalProvider>
 					{/* Keyed so every screen is redrawn when the organization's look changes. */}
-					<AppNavigator key={themeKey} />
+					<AppNavigator key={themeKey} barReady={revealed} />
 					<Drawn onDrawn={onAppDrawn} />
 				</GlobalProvider>
 			) : null}

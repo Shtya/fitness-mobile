@@ -478,6 +478,13 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, inboxUnread,
   const pillSc = useRef(new Animated.Value(1)).current;
   const pillTY = useRef(new Animated.Value(0)).current;
 
+  // The bar rises into place when it first appears (after the opening animation, after the keyboard).
+  const enter = useRef(new Animated.Value(0)).current;
+  const enterY = enter.interpolate({ inputRange: [0, 1], outputRange: [24, 0] });
+  useEffect(() => {
+    Animated.timing(enter, { toValue: 1, duration: BAR_SHOW_MS, easing: EASE_OUT, useNativeDriver: true }).start();
+  }, [enter]);
+
   useEffect(() => {
     return () => {
       if (closeRef.current) clearTimeout(closeRef.current);
@@ -666,7 +673,7 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, inboxUnread,
         style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + BAR_H * 0.5 }}
       />
 
-      <View pointerEvents='box-none' style={[S.barAnchor, { bottom }]}>
+      <Animated.View pointerEvents='box-none' style={[S.barAnchor, { bottom, opacity: enter, transform: [{ translateY: enterY }] }]}>
         {/* Pill bar */}
         <Animated.View pointerEvents={open ? 'none' : 'box-none'} style={[S.pillWrapper, { opacity: pillOp, transform: [{ scale: pillSc }, { translateY: pillTY }] }]}>
           <View
@@ -752,7 +759,7 @@ function FloatingBar({ activeTab, onTabPress, onLogout, chatUnread, inboxUnread,
             </View>
           </Animated.View>
         </View>
-      </View>
+      </Animated.View>
     </View>
   );
 }
@@ -762,7 +769,8 @@ let lastTab = null;
 
 // ── MainLayout ────────────────────────────────────────────────────────────────
 /** The floating bar steps aside while typing, so it never covers the field. */
-function MainLayout() {
+/** barReady: the opening animation is over, so the bar may appear. */
+function MainLayout({ barReady = true }) {
   const { palette, isDark, branding } = useTenantTheme();
   const { tabs, menu } = branding.navigation;
   const homeTab = tabs.find(tab => tab.visible).key;
@@ -1024,7 +1032,7 @@ function MainLayout() {
             );
           })}
         </View>
-        {isFloatingBarVisible && !keyboardOpen && (
+        {barReady && isFloatingBarVisible && !keyboardOpen && (
           <FloatingBar
             activeTab={activeTab}
             onTabPress={handleTabPress}
@@ -1042,10 +1050,10 @@ function MainLayout() {
 }
 
 // ── AppNavigator ──────────────────────────────────────────────────────────────
-export default function AppNavigator() {
+export default function AppNavigator({ barReady = true }) {
   return (
     <SidebarCtx.Provider value={{ openSidebar: () => {}, closeSidebar: () => {} }}>
-      <MainLayout />
+      <MainLayout barReady={barReady} />
     </SidebarCtx.Provider>
   );
 }
