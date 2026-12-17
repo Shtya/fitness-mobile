@@ -246,13 +246,13 @@ function TodoHeader({ folders, allTasks, selectedFolder, onSelectFolder, onAdd, 
             {cfg && (
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
                 <cfg.Icon size={11} color={withAlpha(UI.onHeader, 0.7)} strokeWidth={2} />
-                <Text style={{ fontSize: 11, fontFamily: fontMed, color: withAlpha(UI.onHeader, 0.8), letterSpacing: 1, textTransform: 'uppercase' }}>
+                <Text style={{ fontSize: 11, fontFamily: fontMed, color: withAlpha(UI.onHeader, 0.8), letterSpacing: isRTL ? 0 : 1, textTransform: 'uppercase' }}>
                   {t(currentFolder?.nameKey || 'todo.todos')}
                 </Text>
               </View>
             )}
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
-              <Text style={{ fontSize: 24, fontFamily: fontBlack, color: UI.onHeader, letterSpacing: -0.5 }}>
+              <Text style={{ fontSize: 24, fontFamily: fontBlack, color: UI.onHeader, letterSpacing: isRTL ? 0 : -0.5 }}>
                 {total > 0 ? `${done}/${total}` : t('todo.todos')}
               </Text>
               {total > 0 && (
@@ -518,7 +518,7 @@ function FormField({ label, icon: Icon, children, isRTL }) {
     <View style={{ marginBottom: SPACING[4] }}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
         {Icon && <Icon size={11} color={UI.primaryFg} strokeWidth={2.5} />}
-        <Text style={{ fontSize: 10.5, fontFamily: getFont('bold', isRTL), color: UI.primaryFg, textTransform: 'uppercase', letterSpacing: 1.2 }}>
+        <Text style={{ fontSize: 10.5, fontFamily: getFont('bold', isRTL), color: UI.primaryFg, textTransform: 'uppercase', letterSpacing: isRTL ? 0 : 1.2 }}>
           {label}
         </Text>
       </View>
@@ -1147,7 +1147,7 @@ export default function TodoTab() {
         <View style={{ padding: SPACING[5], gap: SPACING[3] }}>
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
             <FolderPlus size={11} color={UI.primaryFg} strokeWidth={2.5} />
-            <Text style={{ fontSize: 10.5, fontFamily: fontBold, color: UI.primaryFg, textTransform: 'uppercase', letterSpacing: 1.2 }}>
+            <Text style={{ fontSize: 10.5, fontFamily: fontBold, color: UI.primaryFg, textTransform: 'uppercase', letterSpacing: isRTL ? 0 : 1.2 }}>
               {t('todo.folderName')}
             </Text>
           </View>

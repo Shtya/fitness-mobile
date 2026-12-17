@@ -384,7 +384,7 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
                 fontSize: 11,
                 fontFamily: getFont('bold', isRTL),
                 color: UI.textMuted,
-                letterSpacing: 0.8,
+                letterSpacing: isRTL ? 0 : 0.8,
                 textTransform: 'uppercase',
               }}>
               {L('sec')}

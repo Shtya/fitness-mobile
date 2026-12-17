@@ -12,7 +12,9 @@ const valid = value => {
 
 export function formatDate(value, isRTL, options = { day: 'numeric', month: 'short', year: 'numeric' }) {
   const d = fromDayKey(value);
-  return d ? d.toLocaleDateString(tag(isRTL), options) : '';
+  if (!d) return '';
+  // iOS writes Arabic digits whatever the tag asks for.
+  return d.toLocaleDateString(tag(isRTL), options).replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660);
 }
 
 /** `hours`/`minutes` as a 12-hour clock. */

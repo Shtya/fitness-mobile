@@ -8,8 +8,9 @@ import { blockPerson, discardMessage, loadOlder, loadThread, reportContent, retr
 import { setMuted, usePrefs } from '../../helpers/prefsStore';
 import { dayLabel } from '../../helpers/format';
 import { useTranslation } from '../../helpers/i18n';
+import { useBarSpace } from '../../helpers/barSpace';
 import { useKeyboardHeight } from '../../helpers/useKeyboard';
-import { NEU_PAGE, Soft, SoftButton } from '../../helpers/NeuRaised';
+import { NEU_PAGE, badgeHost, Soft, SoftButton } from '../../helpers/NeuRaised';
 import { RADIUS, SPACING, UI, getFont, readableOn } from '../../helpers/theme';
 import { Alert } from '../../components/atoms/SoftAlert';
 import Avatar from '../../components/atoms/Avatar';
@@ -54,6 +55,8 @@ function MoreLine({ online }) {
 export default function Thread({ id, conversation, chat, me, wide, onClose }) {
   const { t, isRTL } = useTranslation();
   const insets = useSafeAreaInsets();
+  // Beside the list the tab bar stays: the message box sits above it.
+  const barSpace = useBarSpace(8);
   const keyboard = useKeyboardHeight();
   const { mutedConversationIds } = usePrefs(me?.id ?? null).chat;
   const [choiceSheet, ask] = useChoiceSheet();
@@ -208,7 +211,7 @@ export default function Thread({ id, conversation, chat, me, wide, onClose }) {
         {body}
         {away ? (
           <Reanimated.View entering={ZoomIn.duration(160)} exiting={ZoomOut.duration(140)} style={{ position: 'absolute', bottom: 12, [isRTL ? 'left' : 'right']: 16 }}>
-            <SoftButton radius={RADIUS.full} accessibilityLabel={missed ? t('chat.newBelow', { count: missed }) : t('chat.toNewest')} onPress={() => toNewest()} style={{ width: 46, height: 46 }}>
+            <SoftButton radius={RADIUS.full} accessibilityLabel={missed ? t('chat.newBelow', { count: missed }) : t('chat.toNewest')} onPress={() => toNewest()} style={[{ width: 46, height: 46 }, missed ? badgeHost(RADIUS.full) : null]}>
               <ChevronDown size={22} color={UI.primaryInk} strokeWidth={2.4} />
               {missed ? (
                 <View style={{ position: 'absolute', top: -6, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: RADIUS.full, alignItems: 'center', justifyContent: 'center', backgroundColor: UI.primary }}>
@@ -219,7 +222,7 @@ export default function Thread({ id, conversation, chat, me, wide, onClose }) {
           </Reanimated.View>
         ) : null}
       </View>
-      <Composer conversationId={id} draft={drafts[id]} online={online} bottomInset={keyboard || wide ? 0 : insets.bottom} onSent={toNewest} />
+      <Composer conversationId={id} draft={drafts[id]} online={online} bottomInset={keyboard ? 0 : wide ? barSpace : insets.bottom} onSent={toNewest} />
       <MediaViewer media={media} onClose={() => setMedia(null)} />
       {choiceSheet}
     </View>

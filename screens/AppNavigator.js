@@ -30,7 +30,7 @@ import { sessionTeardown } from '../helpers/sessionTeardown';
 import { saveUser, useUserId } from './workouts/useUser';
 import { RADIUS, UI, getFont, readableOn } from '../helpers/theme';
 import BrandLogo from '../components/atoms/BrandLogo';
-import { NEU_PAGE, NEU_SOFT, Soft, SoftButton, softGround, softStyle } from '../helpers/NeuRaised';
+import { NEU_PAGE, NEU_SOFT, badgeHost, Soft, SoftButton, softGround, softStyle } from '../helpers/NeuRaised';
 import { useTenantTheme, withAlpha } from '../context/TenantThemeContext';
 import { readableText } from '../helpers/brandTheme';
 import { useTranslation } from '../helpers/i18n';
@@ -184,9 +184,7 @@ function BarTab({ tabKey, Icon, isActive, onPress, unread = 0, label }) {
           <Soft up={!isActive} on={isActive ? 'brand' : 'surface'} bg={isActive ? UI.navActive : softGround(UI.navBackground)} size='sm' radius={RADIUS.full} style={S.tabBubble}>
             <Icon size={TAB_GLYPH} strokeWidth={isActive ? 2.4 : 2} color={isActive ? readableOn(UI.navActive) : UI.navInactive} />
           </Soft>
-          <View style={{ position: 'absolute', top: -5, right: -5, zIndex: 99 }}>
-            <UnreadBubble count={unread} />
-          </View>
+          <UnreadBubble count={unread} />
         </View>
         <Text
           numberOfLines={1}
@@ -401,7 +399,7 @@ function RadialItem({ item, isOpen, onPress, index, totalItems, badge = 0 }) {
 
   return (
     <Animated.View pointerEvents={isOpen ? 'auto' : 'none'} style={[S.radialWrap, { opacity, transform: [{ translateX }, { translateY }, { scale }, { rotate }] }]}>
-      <SoftButton onPress={onPress} radius={RADIUS.full} style={S.radialOuter} accessibilityLabel={badge > 0 ? `${item.label}, ${badge}` : item.label}>
+      <SoftButton onPress={onPress} radius={RADIUS.full} style={[S.radialOuter, badge > 0 && badgeHost(RADIUS.full)]} accessibilityLabel={badge > 0 ? `${item.label}, ${badge}` : item.label}>
         <item.Icon size={ITEM_GLYPH} strokeWidth={2.2} color={readableText(tint, NEU_SOFT, 3)} />
         {badge > 0 ? (
           <View style={[S.radialBadge, { backgroundColor: b.danger, borderColor: NEU_SOFT }]}>
@@ -432,7 +430,8 @@ function RingDecoration({ isOpen }) {
   const scale = prog.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] });
   const disc = (size, up, reach) => <Soft up={up} bg={NEU_SOFT} size={reach} radius={size / 2} style={{ position: 'absolute', width: size, height: size }} />;
   return (
-    <Animated.View pointerEvents='none' style={{ position: 'absolute', alignItems: 'center', justifyContent: 'center', opacity: prog, transform: [{ scale }] }}>
+    // It has a size of its own: on iOS a view of size zero can show the shadow of a view that is gone.
+    <Animated.View pointerEvents='none' style={{ position: 'absolute', width: RADIAL_R * 2 + 12, height: RADIAL_R * 2 + 12, alignItems: 'center', justifyContent: 'center', opacity: prog, transform: [{ scale }] }}>
       {disc(RADIAL_R * 2 + 12, false, 'sm')}
       {disc(RADIAL_R * 2 - 12, true, 'sm')}
       {disc(FAB_SZ + 60, true, 'lg')}
@@ -1091,9 +1090,10 @@ const S = StyleSheet.create({
   },
   tabBubbleInactive: { borderRadius: RADIUS.xl },
   badge: {
+    position: 'absolute', top: -5, right: -5,
     minWidth: 18, height: 18, borderRadius: RADIUS.full, alignItems: 'center', justifyContent: 'center',
     paddingHorizontal: 4, borderWidth: 2, shadowOpacity: 0.5, shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 }, elevation: 8, zIndex: 20,
+    shadowOffset: { width: 0, height: 2 }, elevation: 8, zIndex: 99,
   },
   badgeText: { fontSize: 10.5, fontWeight: '900', lineHeight: 17, includeFontPadding: false },
   radialWrap: {
@@ -1142,7 +1142,7 @@ const S = StyleSheet.create({
   avatarInitials: { fontSize: 16 },
   onlineDot: { position: 'absolute', bottom: 6, start: 6, width: 11, height: 11, borderRadius: RADIUS.full, borderWidth: 2.5 },
   menuHeaderInfo: { flex: 1, gap: 2 },
-  menuHeaderName: { fontSize: 15, letterSpacing: -0.1 },
+  menuHeaderName: { fontSize: 15 },
   emailRow: { alignItems: 'center', gap: 5 },
   menuHeaderEmail: { fontSize: 12, flex: 1 },
   membershipPill: {

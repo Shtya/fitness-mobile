@@ -179,7 +179,7 @@ function Pill({ value, label, color }) {
   return (
     <View style={{ flex: 1, alignItems: 'center', paddingVertical: 10, paddingHorizontal: 6, ...softStyle(true, { size: 'sm', radius: RADIUS.lg }) }}>
       <Text style={{ fontSize: 15, fontFamily: getFont('black', isRTL), color: color || COLORS.primary[500], lineHeight: 24 }}>{String(value)}</Text>
-      <Text style={{ fontSize: 10.5, fontFamily: getFont('medium', isRTL), color: L.textMuted, marginTop: 3, textAlign: 'center', letterSpacing: 0.3 }}>{label}</Text>
+      <Text style={{ fontSize: 10.5, fontFamily: getFont('medium', isRTL), color: L.textMuted, marginTop: 3, textAlign: 'center', letterSpacing: isRTL ? 0 : 0.3 }}>{label}</Text>
     </View>
   );
 }
@@ -425,7 +425,7 @@ function HeroBanner({ overview, live }) {
                 <Reanimated.View style={[pulseStyle, { position: 'absolute', width: 14, height: 14, borderRadius: RADIUS.full, backgroundColor: COLORS.success, top: -3, start: -3 }]} />
                 <View style={{ width: 8, height: 8, borderRadius: RADIUS.full, backgroundColor: COLORS.success }} />
               </View>
-              <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: withAlpha(UI.onHeader, 0.8), textTransform: 'uppercase', letterSpacing: 1.8 }}>
+              <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: withAlpha(UI.onHeader, 0.8), textTransform: 'uppercase', letterSpacing: isRTL ? 0 : 1.8 }}>
                 {t('stats.liveLabel')}
               </Text>
             </View>
@@ -470,7 +470,7 @@ function HeroBanner({ overview, live }) {
             </Svg>
             <View style={{ position: 'absolute', alignItems: 'center' }}>
               <Text style={{ fontSize: 17, fontFamily: getFont('black', isRTL), color: UI.onHeader }}>{pct}%</Text>
-              <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: withAlpha(UI.onHeader, 0.8), textTransform: 'uppercase', letterSpacing: 0.5, textAlign: 'center' }}>
+              <Text style={{ fontSize: 10, fontFamily: getFont('semiBold', isRTL), color: withAlpha(UI.onHeader, 0.8), textAlign: 'center' }}>
                 {t('stats.hero.compliance')}
               </Text>
             </View>
@@ -834,7 +834,7 @@ function HeatmapCard({ data, delay }) {
         <Pill value={peak}              label={t('stats.charts.peakDay')}       color={COLORS.success} />
         <Pill value={`${consistency}%`} label={t('stats.charts.consistency')}  color={COLORS.secondary[500]} />
       </View>
-      <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: L.textMuted, textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: SPACING[2] }}>
+      <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: L.textMuted, textTransform: 'uppercase', letterSpacing: isRTL ? 0 : 1.2, marginBottom: SPACING[2] }}>
         {t('stats.charts.last13Days')}
       </Text>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 4 }}>
@@ -922,7 +922,7 @@ function RecentWorkoutsCard({ data, delay }) {
         right={
           <View style={{ alignItems: 'center', paddingHorizontal: 10, paddingVertical: 5, borderRadius: RADIUS.lg, backgroundColor: UI.warningSoft, borderWidth: 1, borderColor: UI.warningLine }}>
             <Text style={{ fontSize: 18, fontFamily: getFont('black', isRTL), color: UI.warningInk }}>{prCount}</Text>
-            <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: UI.warningInk, textTransform: 'uppercase', letterSpacing: 0.5 }}>PRs</Text>
+            <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: UI.warningInk, textTransform: 'uppercase', letterSpacing: isRTL ? 0 : 0.5 }}>PRs</Text>
           </View>
         }
       />
@@ -942,7 +942,7 @@ function RecentWorkoutsCard({ data, delay }) {
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, flexShrink: 0, [isRTL ? 'marginRight' : 'marginLeft']: 8 }}>
                 {d.isPersonalRecord && (
                   <View style={{ paddingHorizontal: 6, paddingVertical: 3, borderRadius: RADIUS.sm, backgroundColor: UI.warningSoft, borderWidth: 1, borderColor: UI.warningLine }}>
-                    <Text style={{ fontSize: 10.5, fontFamily: getFont('black', isRTL), color: UI.warningInk, textTransform: 'uppercase', letterSpacing: 0.5 }}>PR</Text>
+                    <Text style={{ fontSize: 10.5, fontFamily: getFont('black', isRTL), color: UI.warningInk, textTransform: 'uppercase', letterSpacing: isRTL ? 0 : 0.5 }}>PR</Text>
                   </View>
                 )}
                 <Text style={{ fontSize: 13, fontFamily: getFont('bold', isRTL), color: palette[i] || COLORS.primary[500] }}>{formatNumber(n(d.totalVolume))} {t('common.kg')}</Text>
@@ -973,7 +973,7 @@ function PlansCard({ user, measurements, delay }) {
               <item.icon size={15} color={item.color} strokeWidth={2} />
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: L.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, textAlign: isRTL ? 'right' : 'left' }}>{item.label}</Text>
+              <Text style={{ fontSize: 10.5, fontFamily: getFont('semiBold', isRTL), color: L.textMuted, textTransform: 'uppercase', letterSpacing: isRTL ? 0 : 0.8, textAlign: isRTL ? 'right' : 'left' }}>{item.label}</Text>
               <Text style={{ fontSize: 13, fontFamily: getFont('semiBold', isRTL), color: L.text, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>{item.val || '—'}</Text>
             </View>
             <ChevronRight size={14} color={L.textMuted} strokeWidth={2} style={{ transform: [{ scaleX: isRTL ? -1 : 1 }] }} />
@@ -981,7 +981,7 @@ function PlansCard({ user, measurements, delay }) {
         ))}
       </View>
       <View style={{ borderTopWidth: 1, borderTopColor: L.border, paddingTop: SPACING[4], gap: SPACING[1] }}>
-        <Text style={{ fontSize: 11, fontFamily: getFont('semiBold', isRTL), color: L.textMuted, textTransform: 'uppercase', letterSpacing: 1, marginBottom: SPACING[2] }}>
+        <Text style={{ fontSize: 11, fontFamily: getFont('semiBold', isRTL), color: L.textMuted, textTransform: 'uppercase', letterSpacing: isRTL ? 0 : 1, marginBottom: SPACING[2] }}>
           {t('stats.measurements.title')}
         </Text>
         {[

@@ -25,7 +25,7 @@ import ENV from '../../helpers/env';
 import SoftSheet from '../../components/atoms/SoftSheet';
 import { useBarSpace } from '../../helpers/barSpace';
 import RestTimerCard from './RestTimerCard';
-import { neuRaisedStyle, NEU_PAGE, Soft, SoftButton, softStyle, WellShade } from '../../helpers/NeuRaised';
+import { neuRaisedStyle, NEU_PAGE, badgeHost, Soft, SoftButton, softStyle, WellShade } from '../../helpers/NeuRaised';
 import { useBrandScales } from '../../helpers/brandTokens';
 import BrandHeaderSurface from '../../components/atoms/BrandHeaderSurface';
 import BrandPlaceholder from '../../components/atoms/BrandPlaceholder';
@@ -810,7 +810,7 @@ function MediaCard({ exercise, activeMedia, onChangeMedia, isRTL }) {
               fontSize: 19,
               fontFamily: getFont('extraBold', isRTL),
               color: '#ffffff',
-              letterSpacing: -0.2,
+              letterSpacing: isRTL ? 0 : -0.2,
               textShadowColor: 'rgba(0,0,0,0.5)',
               textShadowOffset: { width: 0, height: 2 },
               textShadowRadius: 10,
@@ -863,7 +863,7 @@ const ExerciseItem = memo(function ExerciseItem({ exercise, isActive, isComplete
         accessibilityState={{ selected: isActive, checked: isCompleted }}
         selected={isActive}
         radius={RADIUS.lg}
-        style={[S.exThumb, { alignItems: 'stretch' }]}>
+        style={[S.exThumb, { alignItems: 'stretch' }, badgeHost(RADIUS.lg)]}>
           <View style={S.exThumbMedia}>
             {imageUrl && !imgError && (
               <Image

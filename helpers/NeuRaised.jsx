@@ -221,6 +221,13 @@ export function softStyle(up = true, { on = 'surface', bg, size = 'md', radius, 
   return style;
 }
 
+/**
+ * For a control with a badge over its edge. iOS draws the shadows of a view over its children
+ * while its four corners are equal, so the rim would cross the badge. A corner that differs by
+ * less than the eye sees puts them behind.
+ */
+export const badgeHost = radius => (Platform.OS === 'ios' ? { borderTopLeftRadius: radius - 0.5 } : null);
+
 /** A control at rest, or a well things are set into (`up={false}`). */
 export function Soft({ up = true, on, bg, size, radius, scheme, style, children, ...rest }) {
   return (

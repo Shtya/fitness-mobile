@@ -32,10 +32,11 @@ const Item = memo(function Item({ item, type, done, waiting, marked, onToggle, o
   const row = isRTL ? 'row-reverse' : 'row';
   const align = isRTL ? 'right' : 'left';
   const repeat = repeatText(item, t, isRTL);
+  // The space at the end keeps Android from cutting the last word when the screen scale is not a whole number.
   const fact = (Icon, text, color = UI.textSub) => (
     <View key={text} style={{ flexDirection: row, alignItems: 'center', gap: 5 }}>
       <Icon size={13} color={color} strokeWidth={2.2} />
-      <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 19, fontFamily: getFont('medium', isRTL), color: color === UI.warningInk ? color : UI.textSub }}>{text}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 19, fontFamily: getFont('medium', isRTL), color: color === UI.warningInk ? color : UI.textSub }}>{`${text} `}</Text>
     </View>
   );
   return (

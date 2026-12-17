@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import BrandHeaderSurface from './BrandHeaderSurface';
 import { RADIUS, SPACING, UI, getFont, readableOn, themed, withAlpha } from '../../helpers/theme';
-import { Soft, SoftButton, softStyle } from '../../helpers/NeuRaised';
+import { badgeHost, Soft, SoftButton, softStyle } from '../../helpers/NeuRaised';
 import { useTranslation } from '../../helpers/i18n';
 
 const BOX = { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' };
@@ -34,6 +34,7 @@ export function HeaderButton({ icon: Icon, label, text, brief = false, count = 0
       style={[
         BOX,
         text && !brief ? { width: undefined, paddingHorizontal: 14, gap: 6, flexDirection: isRTL ? 'row-reverse' : 'row' } : null,
+        count ? badgeHost(RADIUS.lg) : null,
       ]}>
       <Icon size={text && !brief ? 16 : 19} color={ink} strokeWidth={2.1} {...iconProps} />
       {text && !brief ? <Text style={{ fontSize: 13, lineHeight: 21, fontFamily: getFont('bold', isRTL), color: ink }}>{text}</Text> : null}
