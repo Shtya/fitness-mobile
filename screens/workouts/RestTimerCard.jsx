@@ -11,7 +11,10 @@ import { spoken } from '../../helpers/i18n';
 import NotificationService from '../../helpers/NotificationService';
 
 const P = themed(() => ({ ...COLORS.primary }));
-const ALARM_URL = 'https://actions.google.com/sounds/v1/alarms/beep_short.ogg';
+// Bundled, so it rings offline and without a download delay.
+const ALARM_SOUND = require('../../assets/sounds/reminder_drop.wav');
+/** The in-app alarm rings only for a rest that has just ended, not for one found finished on return. */
+const FRESH_END_MS = 3000;
 const MIN_SEC = 5;
 const REST_NOTIF_ID = 'rest-timer-done';
 
@@ -37,6 +40,8 @@ function useCountdown() {
   const endsAtRef = useRef(null);
   const durationRef = useRef(0);
   const pausedLeftRef = useRef(0);
+  const endedAtRef = useRef(0);
+  const getEndedAt = useCallback(() => endedAtRef.current, []);
 
   const clr = () => {
     if (iv.current) {
@@ -49,6 +54,7 @@ function useCountdown() {
     if (!endsAtRef.current) return 0;
     const left = Math.max(0, Math.ceil((endsAtRef.current - Date.now()) / 1000));
     if (left <= 0) {
+      endedAtRef.current = endsAtRef.current;
       endsAtRef.current = null;
       clr();
       setSt(p => ({ ...p, remaining: 0, running: false, paused: false, frozen: null }));
@@ -125,6 +131,7 @@ function useCountdown() {
     stop,
     getEndsAt: () => endsAtRef.current,
     getPausedLeft: () => pausedLeftRef.current,
+    getEndedAt,
   };
 }
 
@@ -149,7 +156,7 @@ function Tap({ onPress, style, children, disabled, ...soft }) {
 }
 
 export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
-  const { remaining, running, paused, start, pause, resume, stop, duration, getEndsAt, getPausedLeft } = useCountdown();
+  const { remaining, running, paused, start, pause, resume, stop, duration, getEndsAt, getPausedLeft, getEndedAt } = useCountdown();
 
   const [seconds, setSeconds] = useState(initialSeconds || 90);
   const [alerting, setAlerting] = useState(false);
@@ -207,12 +214,12 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
 
   const playAlarmSound = async () => {
     try {
-      await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, allowsRecordingIOS: false });
+      await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, allowsRecordingIOS: false, shouldDuckAndroid: true });
       if (alarmSoundRef.current) {
         await alarmSoundRef.current.unloadAsync().catch(() => {});
         alarmSoundRef.current = null;
       }
-      const { sound } = await Audio.Sound.createAsync({ uri: ALARM_URL }, { shouldPlay: true, volume: 1 });
+      const { sound } = await Audio.Sound.createAsync(ALARM_SOUND, { shouldPlay: true, volume: 1 });
       alarmSoundRef.current = sound;
     } catch {}
   };
@@ -223,14 +230,20 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
     setSeconds(initialSeconds || 90);
   }, [initialSeconds, stop]);
 
-  // In-app completion (foreground / after resume). Cancel OS notif to avoid double alert.
+  // The rest is over. On screen the app rings it and takes the system notification back;
+  // in the background (or found finished on return) the system notification rings it alone:
+  // taking it back there, or starting the app's player, silenced it.
   useEffect(() => {
     if (!running && duration > 0 && remaining === 0 && !hasFiredRef.current) {
       hasFiredRef.current = true;
-      cancelNotif().catch(() => {});
       setAlerting(true);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      playAlarmSound();
+      const endedAt = getEndedAt();
+      const fresh = AppState.currentState === 'active' && (!endedAt || Date.now() - endedAt < FRESH_END_MS);
+      if (fresh) {
+        cancelNotif().catch(() => {});
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        playAlarmSound();
+      }
       alertRef.current = setTimeout(() => {
         setAlerting(false);
         hasFiredRef.current = false;
@@ -240,7 +253,7 @@ export default function RestTimerCard({ initialSeconds = 90, isRTL, t }) {
     return () => {
       if (alertRef.current) clearTimeout(alertRef.current);
     };
-  }, [running, remaining, duration, initialSeconds, cancelNotif]);
+  }, [running, remaining, duration, initialSeconds, cancelNotif, getEndedAt]);
 
   const isActive = running || paused;
   const displaySecs = isActive ? remaining : seconds;

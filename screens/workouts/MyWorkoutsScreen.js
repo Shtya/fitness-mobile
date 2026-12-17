@@ -2,7 +2,7 @@
 	- here not save my progress see what the problem 
  */
 
-import React, { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, memo, startTransition } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, Dimensions, RefreshControl, ActivityIndicator, Image, Platform, Pressable, StyleSheet, Animated, AppState } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, withSpring, withSequence, FadeInDown, FadeIn, ZoomIn, Easing, withRepeat, interpolate } from 'react-native-reanimated';
@@ -52,6 +52,24 @@ const SET_NO_W = 28;
 const ROW_GAP = COMPACT ? 5 : 8;
 
 const planCacheKey = uid => `${LOCAL_KEY_PLAN_CACHE}.${uid || 'anon'}`;
+/** The last sets of each exercise as the server last gave them: what an offline workout starts from. */
+const lastSetsKey = uid => `mw.lastSets.${uid || 'anon'}`;
+async function readLastSets(uid) {
+  try {
+    const v = JSON.parse((await AsyncStorage.getItem(lastSetsKey(uid))) || '{}');
+    return v && typeof v === 'object' ? v : {};
+  } catch {
+    return {};
+  }
+}
+async function writeLastSets(uid, byName) {
+  if (!uid || !Object.keys(byName).length) return;
+  try {
+    const all = await readLastSets(uid);
+    Object.entries(byName).forEach(([name, records]) => (all[String(name).toLowerCase()] = records));
+    await AsyncStorage.setItem(lastSetsKey(uid), JSON.stringify(all));
+  } catch {}
+}
 const selectedDayKey = uid => `${LOCAL_KEY_SELECTED_DAY}.${uid || 'anon'}`;
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
@@ -376,7 +394,19 @@ async function fetchLastDayByName(userId, day, planData) {
     const dayProgram = normalizeDayProgram(dayProgramRaw);
     const exerciseNames = (dayProgram.allExercises || []).map(ex => ex.name).filter(Boolean);
     if (!exerciseNames.length) return { recordsByExercise: {} };
-    const { data } = await apiClient.post('/prs/last-workout-sets', { userId, exercises: exerciseNames });
+    let data;
+    try {
+      ({ data } = await apiClient.post('/prs/last-workout-sets', { userId, exercises: exerciseNames }));
+    } catch {
+      // Offline (or the server is down): start from the sets saved on the phone.
+      const saved = await readLastSets(userId);
+      const recordsByExercise = {};
+      exerciseNames.forEach(name => {
+        const recs = saved[String(name).toLowerCase()];
+        if (Array.isArray(recs) && recs.length) recordsByExercise[name] = recs;
+      });
+      return { recordsByExercise };
+    }
     const recordsByExercise = {};
     (data?.exercises || []).forEach(exercise => {
       if (exercise?.records?.length > 0)
@@ -388,6 +418,7 @@ async function fetchLastDayByName(userId, day, planData) {
           id: r.id,
         }));
     });
+    await writeLastSets(userId, recordsByExercise);
     return { recordsByExercise };
   } catch {
     return { recordsByExercise: {} };
@@ -398,10 +429,15 @@ async function fetchLastDayByName(userId, day, planData) {
 async function applyPendingQueue(session, userId) {
   if (!session?.sets?.length || !userId) return session;
   const q = await loadQueue();
-  const today = todayISO();
+  // The newest waiting change of each exercise, also from an earlier day that was never sent:
+  // otherwise an offline workout from yesterday would be shown as zeros today.
   const byName = {};
-  q.filter(i => i.userId === userId && i.date === today && Array.isArray(i.records)).forEach(i => {
-    byName[String(i.exerciseName || '').toLowerCase()] = i.records;
+  const dateOf = {};
+  q.filter(i => i.userId === userId && Array.isArray(i.records)).forEach(i => {
+    const name = String(i.exerciseName || '').toLowerCase();
+    if (dateOf[name] && dateOf[name] > i.date) return;
+    dateOf[name] = i.date;
+    byName[name] = i.records;
   });
   if (!Object.keys(byName).length) return session;
   const next = { ...session, sets: session.sets.map(s => ({ ...s })) };
@@ -829,8 +865,6 @@ function MediaCard({ exercise, activeMedia, onChangeMedia, isRTL }) {
 }
 
 const ExerciseItem = memo(function ExerciseItem({ exercise, isActive, isCompleted, done, total, onPick, isRTL }) {
-  const scale = useSharedValue(1);
-  const scaleStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const [imgError, setImgError] = useState(false);
 
   const imageUrl = getMediaUrl(exercise?.img);
@@ -841,8 +875,8 @@ const ExerciseItem = memo(function ExerciseItem({ exercise, isActive, isComplete
   }, [imageUrl]);
 
   const handlePress = () => {
-    scale.value = withSequence(withTiming(0.88, { duration: 60 }), withSpring(1, { damping: 13, stiffness: 350 }));
-
+    // The button's own press-in is the feedback; a second bouncing squeeze made it feel slow.
+    Haptics.selectionAsync().catch(() => {});
     onPick({
       ...exercise,
       img: imageUrl,
@@ -856,7 +890,7 @@ const ExerciseItem = memo(function ExerciseItem({ exercise, isActive, isComplete
   const mediaTint = isActive ? withAlpha(UI.headerShadow, 0.08) : isCompleted ? withAlpha(UI.success, 0.12) : withAlpha(UI.shadowColor, 0.1);
 
   return (
-    <Reanimated.View style={scaleStyle}>
+    <View>
       <SoftButton
         onPress={handlePress}
         accessibilityLabel={[exercise?.name, total > 0 ? `${done}/${total}` : null].filter(Boolean).join(', ')}
@@ -918,7 +952,7 @@ const ExerciseItem = memo(function ExerciseItem({ exercise, isActive, isComplete
             </View>
           )}
       </SoftButton>
-    </Reanimated.View>
+    </View>
   );
 });
 
@@ -1278,7 +1312,7 @@ export default function WorkoutScreen() {
       workout.exercises.forEach(ex => {
         if (isExerciseCompleted(ex.id)) s.add(ex.id);
       });
-      setCompletedEx(s);
+      setCompletedEx(prev => (prev.size === s.size && [...s].every(id => prev.has(id)) ? prev : s));
     }
   }, [workout, isExerciseCompleted]);
 
@@ -1481,6 +1515,7 @@ export default function WorkoutScreen() {
         if (!keepBySetNumber.has(sn)) keepBySetNumber.set(sn, s);
       });
     const kept = [...keepBySetNumber.values()].slice(0, d);
+    if (kept.length === existing.length && kept.length >= d) return w;
     let nextSets = (w.sets || []).filter(s => String(s.exId) !== exIdStr);
     nextSets.push(...kept);
     const base = kept[kept.length - 1] || { targetReps: fallbackReps || ex?.targetReps || '10', restTime: 90 };
@@ -1660,6 +1695,13 @@ export default function WorkoutScreen() {
     });
     return () => cancelAnimationFrame(id);
   }, [isRTL, activeSection, selectedDay, exercisesBySection.length]);
+  const pickExercise = useCallback(exercise => {
+    startTransition(() => {
+      setCurrentExId(exercise.id);
+      setActiveMedia('image');
+    });
+  }, []);
+
   const currentExercise = useMemo(() => {
     const all = workout?.exercises || [];
     return all.find(e => e.id === currentExId) || exercisesBySection[0];
@@ -1786,7 +1828,7 @@ export default function WorkoutScreen() {
                     alignItems: 'flex-start',
                     flexGrow: 1,
                   }}>
-                  {exercisesBySection.map((ex, idx) => {
+                  {exercisesBySection.map(ex => {
                     const exId = ex?.id;
                     const exSets = (workout?.sets || []).filter(s => s.exId === exId);
                     const done = exSets.filter(s => s.done).length;
@@ -1795,17 +1837,11 @@ export default function WorkoutScreen() {
                       <ExerciseItem
                         key={exId}
                         exercise={ex}
-                        idx={idx}
                         isActive={currentExercise?.id === exId}
                         isCompleted={completedEx.has(exId)}
                         done={done}
                         total={total}
-                        onPick={exercise => {
-                          setCurrentExId(exercise.id);
-                          setActiveMedia('image');
-                          setWorkout(w => ensureSetsCount(w, exercise.id, exercise?.targetSets ?? 2, normalizeReps(exercise?.targetReps) || exercise?.targetReps));
-                        }}
-                        onToggleComplete={toggleExerciseCompletion}
+                        onPick={pickExercise}
                         isRTL={isRTL}
                       />
                     );

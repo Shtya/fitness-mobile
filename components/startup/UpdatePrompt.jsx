@@ -7,23 +7,11 @@ import { useTranslation } from '../../helpers/i18n';
 import { NEU_PAGE } from '../../helpers/NeuRaised';
 import { RADIUS, SPACING, UI, getFont } from '../../helpers/theme';
 import { SoftAction } from '../atoms/SoftControls';
+import { decideUpdate, isVersion } from '../../helpers/appUpdate';
 
 const SKIPPED_KEY = 'so7bafit.update.skipped';
 /** Ask the server again at most this often when the app comes back to the front. */
 const RECHECK_MS = 6 * 60 * 60 * 1000;
-
-/** -1, 0 or 1 for two "1.2.3" versions. */
-export function compareVersions(a, b) {
-  const pa = String(a || '').split(/[.+-]/).map(n => parseInt(n, 10) || 0);
-  const pb = String(b || '').split(/[.+-]/).map(n => parseInt(n, 10) || 0);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const d = (pa[i] || 0) - (pb[i] || 0);
-    if (d) return d > 0 ? 1 : -1;
-  }
-  return 0;
-}
-
-const isVersion = v => typeof v === 'string' && /^\d+(\.\d+)*$/.test(v.trim());
 
 /**
  * Tells the user when the store has a newer version.
@@ -44,16 +32,8 @@ export default function UpdatePrompt() {
       clearTimeout(timer);
       if (!res.ok) return;
       const data = await res.json();
-      const latest = isVersion(data?.latest) ? data.latest.trim() : null;
-      const minimum = isVersion(data?.minimum) ? data.minimum.trim() : null;
-      const url = (Platform.OS === 'ios' ? data?.iosUrl : data?.androidUrl) || null;
-      if (!url) return;
-
-      const required = !!minimum && compareVersions(current, minimum) < 0;
-      const newer = required ? minimum && latest && compareVersions(latest, minimum) > 0 ? latest : minimum : latest;
-      if (!newer || compareVersions(current, newer) >= 0) return setInfo(null);
-      if (!required && (await AsyncStorage.getItem(SKIPPED_KEY)) === newer) return;
-      setInfo({ latest: newer, required, url, notes: data?.notes || '' });
+      const skipped = await AsyncStorage.getItem(SKIPPED_KEY).catch(() => null);
+      setInfo(decideUpdate({ current, data, platform: Platform.OS, skipped }));
     } catch {
       // Offline or the server is unreachable: ask again next time.
     }
